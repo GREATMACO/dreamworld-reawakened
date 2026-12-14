@@ -30,6 +30,15 @@ NO_CACHE_HEADERS = {
 
 site = Blueprint("site", __name__)
 
+# These log a browser in or link a Game Sync ID. A reverse proxy can only filter them by the query string, so a POST
+# body may not select them: `?p=` in the URL must name them.
+QUERY_ONLY_APIS = frozenset({
+    "pgl.top.login",
+    "pgl.member.profile.init_create",
+    "pgl.member.profile.init_create_confirm",
+    "pgl.member.profile.gsid_create",
+})
+
 
 # ---------------
 # Before every request
@@ -75,7 +84,11 @@ def api_get() -> Response:
 @site.post("/api/")
 def api_post() -> Response:
     """Handle an API call with parameters in the query string and the form body."""
-    return _call_api("POST", {**_params(request.query_string.decode()), **_params(request.get_data(as_text=True))})
+    url_query = _params(request.query_string.decode())
+    query = {**url_query, **_params(request.get_data(as_text=True))}
+    if query.get("p") in QUERY_ONLY_APIS and url_query.get("p") != query["p"]:
+        return Response("{}", status=403, content_type="application/json; charset=utf-8")
+    return _call_api("POST", query)
 
 
 # ---------------
