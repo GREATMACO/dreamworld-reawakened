@@ -1,14 +1,13 @@
 """pdw.dreamland.*: Dream Island visits (pdw_island.swf), their minigame rewards, and the Tree of Dreams."""
 import hashlib
 import logging
-import re
 from collections.abc import Sequence
 from random import choices, randint, sample
 from typing import TypeVar
 
 from flask import session
 
-from api.routes import Query, endpoint, query_int
+from api.routes import Query, endpoint, query_id, query_int
 from utils import befriend, managers, pokemon, save_data, text
 from utils.berries import is_berry
 from utils.constants import NATURE_COUNT, is_b2w2
@@ -45,7 +44,6 @@ MOVE_CHANCES = {
 }
 _VISIT_TOKENS = "dreamland_otokens"  # session key: {object_pokemon_id: otoken} for this visit
 _VISIT_DREAM = "dreamland_dream"  # session key: befriend.dream_id() of this visit
-_ID_PARAM = re.compile(r"[0-9]{1,9}")
 
 # Tucked-in Pokémon type id -> {area id: share of visits}. A type sends this share of visits to
 # its favored area(s) and splits the rest evenly across every other area. A dual type averages
@@ -201,8 +199,8 @@ def top(_query: Query) -> dict:
     }
 
 
-def _encount_entry(candidate: BefriendCandidate) -> dict:
-    """A befriended Pokémon as pdw_dreamtree.swf lists it. It needs updated_at ("date time")."""
+def befriended_entry(candidate: BefriendCandidate) -> dict:
+    """A befriended Pokémon as pdw_dreamtree.swf and pdw_board.swf list it. They need updated_at ("date time")."""
     return {
         **_pokemon_fields(dict(candidate)),
         "get_pokemon_id": candidate["get_pokemon_id"],
@@ -237,19 +235,13 @@ def tree_top(_query: Query) -> dict:
             "pokeplace":          "Route 1",
             "ball_name":          text.lookup_str("ball", 4),
         })
-    return {"pokemon_list": pokemon_list, "encount_list": [_encount_entry(c) for c in befriend.candidates()]}
-
-
-def _id_param(query: Query, name: str) -> int | None:
-    """A request parameter that must be a plain non-negative integer."""
-    value = query.get(name, "")
-    return int(value) if _ID_PARAM.fullmatch(value) else None
+    return {"pokemon_list": pokemon_list, "encount_list": [befriended_entry(c) for c in befriend.candidates()]}
 
 
 @endpoint("pdw.dreamland.tree_offer", methods=("POST",))
 def tree_offer(query: Query) -> dict:
     """Wish for a befriended Pokémon (get_pokemon_id) by offering a Berry (pokeitem_id)."""
-    get_pokemon_id, berry_id = _id_param(query, "get_pokemon_id"), _id_param(query, "pokeitem_id")
+    get_pokemon_id, berry_id = query_id(query, "get_pokemon_id"), query_id(query, "pokeitem_id")
     if (get_pokemon_id is None or berry_id is None or not is_berry(berry_id)
             or not befriend.wish(get_pokemon_id, berry_id)):
         # bfp.common.Connection shows the details of an "error" response

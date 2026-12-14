@@ -66,7 +66,8 @@ Be mindful that Ruffle is not perfect and will still have issues. Please report 
 # Modifications
 
 Modified from upstream commit 832752b (2026-12-14): befriended Pokémon are stored and can be wished for
-at the Tree of Dreams (`utils/befriend.py`, `api/pdw_dreamland.py`). Same license as upstream (AGPL, see LICENSE).
+at the Tree of Dreams, and the Friend Board shows and sends them (`utils/befriend.py`,
+`api/pdw_dreamland.py`, `api/pdw_home.py`). Same license as upstream (AGPL, see LICENSE).
 
 # Things that are not working
 

@@ -113,12 +113,18 @@ class BefriendCandidate(TypedDict):
     updated_at: str  # JST "%Y-%m-%d %H:%M:%S"
 
 
+class BoardEntry(BefriendCandidate):
+    """A Pokémon on the Friend Board (player_data["friend_board"])."""
+
+    selected_dream: int | None  # member.sleep_pokemon_count it was last selected to be sent in
+
+
 class BefriendRecord(TypedDict):
     """player_data["befriended"] (utils/befriend.py)."""
 
     dream: int  # member.sleep_pokemon_count it belongs to
-    wished: bool
     candidates: list[BefriendCandidate]
+    wished: NotRequired[bool]  # only in records of the first version, see befriend._migrate_wish
 
 
 class PlayerData(TypedDict, total=False):
@@ -129,6 +135,7 @@ class PlayerData(TypedDict, total=False):
     medals: list[int]  # the obtained Medal ids, newest first (Black 2 / White 2 only)
     favorite_medal: int | None  # the Medal the player chose to show off
     befriended: BefriendRecord
+    friend_board: list[BoardEntry]
 
 
 class SleepingPokemon(TypedDict, total=False):

@@ -1,4 +1,4 @@
-"""Befriending: game_clear -> tree_top -> tree_offer, through the Flask app."""
+"""Befriending: game_clear -> tree_top -> tree_offer -> Friend Board, through the Flask app."""
 import hashlib
 from itertools import count
 from urllib.parse import urlencode
@@ -64,6 +64,30 @@ class Player:
     def offer(self, get_pokemon_id: object, berry: object = BERRY) -> dict:
         return self.call("pdw.dreamland.tree_offer", "post", pokeitem_id=berry, get_pokemon_id=get_pokemon_id)
 
+    def board(self, status_type: int = 1, offset: int = 0, rowcount: int = 50) -> dict:
+        return self.call("pdw.home.board_pokemon_list", status_type=status_type, offset=offset, rowcount=rowcount)
+
+    def board_ids(self, status_type: int = 1) -> list[int]:
+        return [e["get_pokemon_id"] for e in self.board(status_type)["pokemon_list"]]
+
+    def take(self, *ids: object) -> dict:
+        return self.call("pdw.home.board_pokemon_selects", "post",
+                         **{f"get_pokemon_id[{n}]": value for n, value in enumerate(ids)})
+
+    def wish_many(self, number: int) -> list[int]:
+        """Befriend and wish for this many Pokémon."""
+        content = {"pokemon_no": 81, "form_no": 0, "sex_id": 9, "action_type": 0}
+        ids: list[int] = []
+        with app.test_request_context():
+            from flask import session
+            session["gscd"] = self.gscd
+            for _ in range(number):
+                befriend.add(content, 33, f"board{next(_players)}")
+                new_id = befriend.candidates()[-1]["get_pokemon_id"]
+                assert befriend.wish(new_id, BERRY + len(ids) % 20)  # the chest has a few of each
+                ids.append(new_id)
+        return ids
+
     def encounters(self) -> list[dict]:
         return (db.read(self.gscd, "game_sync") or {}).get("encounters", [])
 
@@ -105,20 +129,112 @@ def test_wish_queues_the_encounter_and_takes_one_berry() -> None:
     assert player.candidates() == []
 
 
-def test_only_one_wish_per_dream_and_nothing_is_stored_after_it() -> None:
+def test_befriending_and_wishing_keep_working_after_a_wish() -> None:
     player = Player()
     first, second = player.offered()[:2]
     player.clear(first)
     player.clear(second)
     a, b = player.candidates()
     assert player.offer(a["get_pokemon_id"]) == {}
-    berries, encounters = player.berries(), player.encounters()
+    assert [c["get_pokemon_id"] for c in player.candidates()] == [b["get_pokemon_id"]]
+    assert "error" in player.offer(a["get_pokemon_id"])  # already on the board
+    player.clear(first)  # replayed: it is on the board, so not a candidate again
+    assert len(player.candidates()) == 1
 
-    assert "error" in player.offer(b["get_pokemon_id"])
-    assert "error" in player.offer(a["get_pokemon_id"])
     player.clear(player.offered()[0])
-    assert player.candidates() == []
-    assert (player.berries(), player.encounters()) == (berries, encounters)
+    assert len(player.candidates()) == 2
+    assert player.offer(b["get_pokemon_id"]) == {}
+    assert player.board_ids() == [a["get_pokemon_id"], b["get_pokemon_id"]]
+    assert len(player.encounters()) == 2
+
+
+def test_board_lists_the_wished_pokemon_with_the_fields_the_swf_reads() -> None:
+    player = Player()
+    entry = player.befriend()
+    assert player.board() == {"total_count": 0, "pokemon_list": []}
+    player.offer(entry["get_pokemon_id"])
+    listed = player.board()
+    assert listed["total_count"] == 1
+    assert listed["pokemon_list"] == [{**entry, "is_selected": 1}]
+    assert player.board(2) == {"total_count": 0, "pokemon_list": []}
+
+
+def test_after_the_next_tuck_in_a_selected_pokemon_is_sent() -> None:
+    player = Player()
+    [a] = player.wish_many(1)
+    player.tuck_in(2)
+    assert player.board_ids() == []
+    assert player.board_ids(2) == [a]
+    assert "error" in player.take(a)
+
+
+def test_choosing_among_more_than_ten() -> None:
+    player = Player()
+    ids = player.wish_many(12)
+    assert [e["is_selected"] for e in player.board()["pokemon_list"]] == [1] * 10 + [0] * 2
+    assert len(player.encounters()) == 10
+
+    assert player.take(ids[10], ids[11], ids[11]) == {}
+    assert [e["is_selected"] for e in player.board()["pokemon_list"]] == [0] * 10 + [1] * 2
+    assert len(player.encounters()) == 2
+
+    player.tuck_in(2)
+    assert player.board_ids(2) == [ids[11], ids[10]]  # sent, newest first
+    assert player.board(2, offset=1, rowcount=10)["total_count"] == 2
+    assert len(player.board(2, offset=1, rowcount=10)["pokemon_list"]) == 1
+    # the ten left over all fit, so the game offers no choice: they are queued again
+    assert [e["is_selected"] for e in player.board()["pokemon_list"]] == [1] * 10
+    assert len(player.encounters()) == 10
+
+
+@pytest.mark.parametrize("bad", ["abc", "-1", "1.5", "999999999"])
+def test_bad_or_foreign_selection_changes_nothing(bad: str) -> None:
+    owner, player = Player(), Player()
+    [foreign] = owner.wish_many(1)
+    [mine] = player.wish_many(1)
+    before = player.encounters()
+    assert "error" in player.take(mine, bad)
+    assert "error" in player.take(foreign)
+    assert player.encounters() == before
+    assert player.board_ids() == [mine]
+
+
+def test_at_most_ten_can_be_taken() -> None:
+    player = Player()
+    ids = player.wish_many(11)
+    before = player.encounters()
+    assert "error" in player.take(*ids)
+    assert player.encounters() == before
+
+
+def test_full_board_takes_no_berry(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(befriend, "MAX_WAITING", 1)
+    player = Player()
+    player.wish_many(1)
+    entry = player.befriend()
+    berries = player.berries()
+    assert "error" in player.offer(entry["get_pokemon_id"])
+    assert player.berries() == berries
+
+
+def test_wish_of_the_first_version_shows_up_on_the_board() -> None:
+    player = Player()
+    wished = player.befriend()
+    player.clear(player.offered()[1])
+    other = player.candidates()[-1]
+
+    def first_version(data: dict) -> None:
+        data["befriended"]["wished"] = True
+
+    db.update(player.gscd, "player_data", first_version)
+    candidate = (db.read(player.gscd, "player_data") or {})["befriended"]["candidates"][0]
+    queued = {"species": candidate["pokemon_no"], "move": candidate["move_id"] or 0, "form": candidate["form_no"],
+              "gender": 0, "animation": 0}
+    db.update(player.gscd, "game_sync", lambda sync: sync.update(encounters=[queued]))
+
+    assert player.board_ids() == [wished["get_pokemon_id"]]
+    assert [c["get_pokemon_id"] for c in player.candidates()] == [other["get_pokemon_id"]]
+    assert len(player.encounters()) == 1
 
 
 @pytest.mark.parametrize("rank", [0, 6])  # failed, or a result matching no rank

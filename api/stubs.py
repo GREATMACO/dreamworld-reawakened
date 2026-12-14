@@ -13,7 +13,6 @@ EMPTY_STUBS = {
         "gts.profile.gts_history",
         "pdw.croft.tutorial_start",
         "pdw.croft.tutorial_end",
-        "pdw.home.board_pokemon_list",
         "pdw.home.my_bridge",
         "pgl.member.profile.friend_gbu_profile",
         "pgl.member.profile.my_gbu_profile",

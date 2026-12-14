@@ -1,17 +1,42 @@
-"""pdw.home.*: the player's house and island (pdw_home.swf, pdw_room.swf)."""
+"""pdw.home.*: the player's house and island (pdw_home.swf, pdw_room.swf, pdw_board.swf)."""
 import time
 from random import randint
 
-from api.routes import Query, endpoint, query_int
+from api.pdw_dreamland import befriended_entry
+from api.routes import Query, endpoint, query_id, query_int
 from game_sync_server.entralinked.utility.db_manager import db
-from utils import pokemon, save_data, text, visits
+from utils import befriend, pokemon, save_data, text, visits
 from utils.account_manager import accounts
 from utils.constants import DREAMLAND_VISITS_PER_SESSION, SHARE_SHELF_ID, DreamPalStatus, PlayerStatus
 from utils.decor import arranged_decor
 from utils.language import game_language
+from utils.messages import message
 from utils.models import Member, SleepingPokemon
 
 DAILY_BONUS_POINTS = 50
+_SENT_STATUS = 2  # status_type of the Friend Board's "already sent" tab (1: not sent yet)
+
+
+@endpoint("pdw.home.board_pokemon_list")
+def board_pokemon_list(query: Query) -> dict:
+    """Return a page of the Friend Board."""
+    entries = befriend.board(sent=query_int(query, "status_type", 1) == _SENT_STATUS)
+    offset = max(0, query_int(query, "offset", 0))
+    page = entries[offset:offset + max(0, query_int(query, "rowcount", befriend.MAX_WAITING))]
+    return {
+        "total_count":  len(entries),
+        "pokemon_list": [{**befriended_entry(entry), "is_selected": int(selected)} for entry, selected in page],
+    }
+
+
+@endpoint("pdw.home.board_pokemon_selects", methods=("POST",))
+def board_pokemon_selects(query: Query) -> dict:
+    """Choose the Friend Board Pokémon to take to the game (get_pokemon_id[N] params)."""
+    names = [name for name in query if name.startswith("get_pokemon_id[")]
+    ids = [get_pokemon_id for name in names if (get_pokemon_id := query_id(query, name)) is not None]
+    if len(ids) != len(names) or not befriend.select(ids):
+        return {"error": {"code": 400, "details": {"board_pokemon_selects": message("bad_selection")}}}
+    return {}
 
 
 def _footprint(island_gscd: str, row: dict) -> dict:

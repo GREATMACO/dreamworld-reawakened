@@ -6,6 +6,7 @@ every module in the package.
 import importlib
 import logging
 import pkgutil
+import re
 from collections.abc import Callable, Iterable
 from typing import Any
 
@@ -34,6 +35,12 @@ def endpoint(name: str, *, methods: Iterable[str] = ("GET",)) -> Callable[[Handl
 def query_int(query: Query, name: str, default: int) -> int:
     """Return an integer request parameter, or `default` if it wasn't sent."""
     return int(query.get(name, default))
+
+
+def query_id(query: Query, name: str) -> int | None:
+    """Return a request parameter that must be a plain non-negative integer, else None."""
+    value = query.get(name, "")
+    return int(value) if re.fullmatch(r"[0-9]{1,9}", value) else None
 
 
 def load_handlers() -> None:
