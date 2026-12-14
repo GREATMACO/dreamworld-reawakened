@@ -1,6 +1,7 @@
-"""pdw.dreamland.*: Dream Island visits (pdw_island.swf) and their minigame rewards."""
+"""pdw.dreamland.*: Dream Island visits (pdw_island.swf), their minigame rewards, and the Tree of Dreams."""
 import hashlib
 import logging
+import re
 from collections.abc import Sequence
 from random import choices, randint, sample
 from typing import TypeVar
@@ -8,10 +9,12 @@ from typing import TypeVar
 from flask import session
 
 from api.routes import Query, endpoint, query_int
-from utils import managers, pokemon, save_data, text
+from utils import befriend, managers, pokemon, save_data, text
+from utils.berries import is_berry
 from utils.constants import NATURE_COUNT, is_b2w2
 from utils.data import load_json_data
-from utils.models import Member
+from utils.messages import message
+from utils.models import BefriendCandidate, Member
 
 logger = logging.getLogger(__name__)
 
@@ -41,6 +44,8 @@ MOVE_CHANCES = {
     5: (70, 20, 10),
 }
 _VISIT_TOKENS = "dreamland_otokens"  # session key: {object_pokemon_id: otoken} for this visit
+_VISIT_DREAM = "dreamland_dream"  # session key: befriend.dream_id() of this visit
+_ID_PARAM = re.compile(r"[0-9]{1,9}")
 
 # Tucked-in Pokémon type id -> {area id: share of visits}. A type sends this share of visits to
 # its favored area(s) and splits the rest evenly across every other area. A dual type averages
@@ -188,6 +193,7 @@ def top(_query: Query) -> dict:
     object_list = [_object_entry(object_id, _SLOTS[object_id], player["world_id"]) for object_id in visit]
     # game_clear needs each object's otoken to read the minigame rank out of `result`
     session[_VISIT_TOKENS] = {str(o["object_pokemon_id"]): o["otoken"] for o in object_list}
+    session[_VISIT_DREAM] = befriend.dream_id()
 
     return {
         "dreamland_area_id": int(area_id),
@@ -195,9 +201,23 @@ def top(_query: Query) -> dict:
     }
 
 
+def _encount_entry(candidate: BefriendCandidate) -> dict:
+    """A befriended Pokémon as pdw_dreamtree.swf lists it. It needs updated_at ("date time")."""
+    return {
+        **_pokemon_fields(dict(candidate)),
+        "get_pokemon_id": candidate["get_pokemon_id"],
+        "waza_name_disp": text.lookup_str("move", candidate["move_id"]) or "",
+        "waza_count":     SPECIAL_MOVE_COUNT,
+        "updated_at":     candidate["updated_at"],
+    }
+
+
 @endpoint("pdw.dreamland.tree_top")
 def tree_top(_query: Query) -> dict:
-    """Return placeholder random Pokémon from made-up players."""
+    """Return the player's befriended Pokémon (encount_list).
+
+    pokemon_list is still placeholder random Pokémon from made-up players.
+    """
     pokemon_list = []
     for _ in range(randint(1, 10)):
         pkmn = pokemon.get_random_pokemon()
@@ -217,7 +237,24 @@ def tree_top(_query: Query) -> dict:
             "pokeplace":          "Route 1",
             "ball_name":          text.lookup_str("ball", 4),
         })
-    return {"pokemon_list": pokemon_list, "encount_list": []}
+    return {"pokemon_list": pokemon_list, "encount_list": [_encount_entry(c) for c in befriend.candidates()]}
+
+
+def _id_param(query: Query, name: str) -> int | None:
+    """A request parameter that must be a plain non-negative integer."""
+    value = query.get(name, "")
+    return int(value) if _ID_PARAM.fullmatch(value) else None
+
+
+@endpoint("pdw.dreamland.tree_offer", methods=("POST",))
+def tree_offer(query: Query) -> dict:
+    """Wish for a befriended Pokémon (get_pokemon_id) by offering a Berry (pokeitem_id)."""
+    get_pokemon_id, berry_id = _id_param(query, "get_pokemon_id"), _id_param(query, "pokeitem_id")
+    if (get_pokemon_id is None or berry_id is None or not is_berry(berry_id)
+            or not befriend.wish(get_pokemon_id, berry_id)):
+        # bfp.common.Connection shows the details of an "error" response
+        return {"error": {"code": 400, "details": {"tree_offer": message("bad_wish")}}}
+    return {}
 
 
 @endpoint("pdw.dreamland.game_clear", methods=("POST",))
@@ -247,6 +284,9 @@ def game_clear(query: Query) -> dict:
 
         rank = _minigame_rank(query["object_pokemon_id"], query.get("result", ""))
         move_id = _special_move(content, rank)
+        # only a won minigame (rank 1-5) of an object offered in this dream befriends the Pokémon
+        if rank and session.get(_VISIT_DREAM) == befriend.dream_id():
+            befriend.add(content, move_id, session[_VISIT_TOKENS][query["object_pokemon_id"]])
         reward = {
             "pokemon": {
                 **_pokemon_fields(content),

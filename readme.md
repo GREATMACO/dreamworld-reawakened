@@ -63,10 +63,13 @@ Be mindful that Ruffle is not perfect and will still have issues. Please report 
 ## Standalone startup
 - Load http://127.0.0.1:8080/DreamWorld_data/src/swf/theme/assets/common/main.swf with the standalone Adobe Flash Player (download: [Windows](https://archive.org/download/standaloneflashplayers/fp/fp_32/32.0.0.465/flashplayer32_0r0_465_win_sa.exe), [Mac](https://archive.org/download/standaloneflashplayers/fp/fp_32/32.0.0.465/flashplayer32_0r0_465_mac_sa.dmg), [Linux](https://archive.org/download/standaloneflashplayers/fp/fp_32/32.0.0.465/flashplayer32_0r0_465_linux_sa.x86_64.tar.gz))
 
+# Modifications
+
+Modified from upstream commit 832752b (2026-12-14): befriended Pokémon are stored and can be wished for
+at the Tree of Dreams (`utils/befriend.py`, `api/pdw_dreamland.py`). Same license as upstream (AGPL, see LICENSE).
+
 # Things that are not working
 
-- Storing Tree of Dreams Pokémon
-- Logging befriended Pokémon
 - Sending Dream Pal requests
 - Logout
 - Promotions

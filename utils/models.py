@@ -100,6 +100,27 @@ class Member(TypedDict, total=False):
     unread_mail_count: int
 
 
+class BefriendCandidate(TypedDict):
+    """A Pokémon befriended on the Dream Island, waiting to be wished for."""
+
+    get_pokemon_id: int  # unique across all players (db.next_id)
+    pokemon_no: int
+    form_no: int
+    sex_id: int
+    action_type: int
+    move_id: int | None
+    otoken: str  # of the island object, so it counts once
+    updated_at: str  # JST "%Y-%m-%d %H:%M:%S"
+
+
+class BefriendRecord(TypedDict):
+    """player_data["befriended"] (utils/befriend.py)."""
+
+    dream: int  # member.sleep_pokemon_count it belongs to
+    wished: bool
+    candidates: list[BefriendCandidate]
+
+
 class PlayerData(TypedDict, total=False):
     """The player_data column."""
 
@@ -107,6 +128,7 @@ class PlayerData(TypedDict, total=False):
     token: str | None
     medals: list[int]  # the obtained Medal ids, newest first (Black 2 / White 2 only)
     favorite_medal: int | None  # the Medal the player chose to show off
+    befriended: BefriendRecord
 
 
 class SleepingPokemon(TypedDict, total=False):

@@ -14,6 +14,7 @@ MESSAGES: dict[str, dict[str, str]] = {
         "gscd_already_taken": "This Game Sync ID is already used. Please enter another Game Sync ID.",
         "gscd_game_already_linked": "A Game Sync ID for this game is already linked to your account.",
         "bad_login":          "Incorrect username or password.",
+        "bad_wish":           "Your wish couldn't be made.",
         "signup_has_errors":  "Please correct the errors below.",
         "missing_field":      "This field is required.",
         "bad_choice":         "Please choose one of the options.",
