@@ -69,7 +69,9 @@ Modified from upstream commit 832752b (2026-12-14): befriended Pokémon are stor
 at the Tree of Dreams, and the Friend Board shows and sends them (`utils/befriend.py`,
 `api/pdw_dreamland.py`, `api/pdw_home.py`). Modified 2026-12-15: a POST body can no longer select the login and
 Game Sync ID linking calls (`api/server.py`), and no test accounts with a known password are created
-(`utils/account_manager.py`). Same license as upstream (AGPL, see LICENSE).
+(`utils/account_manager.py`). Modified 2026-12-17: names for the Black and White Kyurem C-Gear skins
+(`json_data/customize.json`), and minigame 11 (serving drinks), which hangs while loading in Ruffle, is replaced
+by minigame 9 (`json_data/dream_islands.json`). Same license as upstream (AGPL, see LICENSE).
 
 # Things that are not working
 

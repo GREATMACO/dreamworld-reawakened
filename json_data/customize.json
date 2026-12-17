@@ -563,12 +563,12 @@
   "id": 35,
   "data": {
    "ja": ["ブラックキュレム", "CGEAR2/J/C035_BK.bin", "265/m5174e520.png"],
-   "en": ["", "CGEAR2/E/C035_BK_1_e.bin", "270/m519ae12b.png"],
-   "fr": ["", "CGEAR2/F/C035_BK_2_f.bin", "270/m519ae12b.png"],
-   "it": ["", "CGEAR2/I/C035_BK_3_i.bin", "270/m519ae12b.png"],
-   "de": ["", "CGEAR2/G/C035_BK_4_g.bin", "270/m519ae12b.png"],
-   "es": ["", "CGEAR2/S/C035_BK_5_s.bin", "270/m519ae12b.png"],
-   "ko": ["", "CGEAR2/K/C035_BK_6_k.bin", "268/m51931cdb.png"]
+   "en": ["Black Kyurem", "CGEAR2/E/C035_BK_1_e.bin", "270/m519ae12b.png"],
+   "fr": ["Kyurem Noir", "CGEAR2/F/C035_BK_2_f.bin", "270/m519ae12b.png"],
+   "it": ["Kyurem Nero", "CGEAR2/I/C035_BK_3_i.bin", "270/m519ae12b.png"],
+   "de": ["Schwarzes Kyurem", "CGEAR2/G/C035_BK_4_g.bin", "270/m519ae12b.png"],
+   "es": ["Kyurem Negro", "CGEAR2/S/C035_BK_5_s.bin", "270/m519ae12b.png"],
+   "ko": ["블랙큐레무", "CGEAR2/K/C035_BK_6_k.bin", "268/m51931cdb.png"]
   }
  },
  "C036": {
@@ -576,12 +576,12 @@
   "id": 36,
   "data": {
    "ja": ["ホワイトキュレム", "CGEAR2/J/C036_WK.bin", "266/m5174e560.png"],
-   "en": ["", "CGEAR2/E/C036_WK_1_e.bin", "271/m519ae1ed.png"],
-   "fr": ["", "CGEAR2/F/C036_WK_2_f.bin", "271/m519ae1ed.png"],
-   "it": ["", "CGEAR2/I/C036_WK_3_i.bin", "271/m519ae1ed.png"],
-   "de": ["", "CGEAR2/G/C036_WK_4_g.bin", "271/m519ae1ed.png"],
-   "es": ["", "CGEAR2/S/C036_WK_5_s.bin", "271/m519ae1ed.png"],
-   "ko": ["", "CGEAR2/K/C036_WK_6_k.bin", "269/m51931d18.png"]
+   "en": ["White Kyurem", "CGEAR2/E/C036_WK_1_e.bin", "271/m519ae1ed.png"],
+   "fr": ["Kyurem Blanc", "CGEAR2/F/C036_WK_2_f.bin", "271/m519ae1ed.png"],
+   "it": ["Kyurem Bianco", "CGEAR2/I/C036_WK_3_i.bin", "271/m519ae1ed.png"],
+   "de": ["Weißes Kyurem", "CGEAR2/G/C036_WK_4_g.bin", "271/m519ae1ed.png"],
+   "es": ["Kyurem Blanco", "CGEAR2/S/C036_WK_5_s.bin", "271/m519ae1ed.png"],
+   "ko": ["화이트큐레무", "CGEAR2/K/C036_WK_6_k.bin", "269/m51931d18.png"]
   }
  },
  "C037-1": {
