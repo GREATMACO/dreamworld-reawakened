@@ -99,6 +99,50 @@ _Tracer_update_patch = dedent("""\
     tracermc.tf.text = "";
 """)
 
+# Every picture of a Dream Island scene is a rectangular bitmap with transparent corners, and
+# a "hitarea" child makes itself the clip's hitArea: the real outline, or nothing at all for
+# the light beams of the Sparkling Sea. Ruffle stores Sprite.hitArea but ignores it when it
+# looks for what was clicked, so those invisible corners and the beams swallow the clicks
+# meant for the sparkles and rustling objects behind them. This makes the outline itself the
+# thing that is clicked. Its events bubble up to the clip, so the click handlers stay the same.
+_courseData_template_patch = dedent("""\
+    this.main_course_list[i].template = new sceneClass();
+    this.clickOutlines(this.main_course_list[i].template);""")
+_courseData_clickOutlines_patch = dedent("""\
+    private function clickOutlines(container:DisplayObjectContainer) : void
+    {
+       var i:int = 0;
+       var child:MovieClip = null;
+       for(i = 0; i < container.numChildren; i++)
+       {
+          child = container.getChildAt(i) as MovieClip;
+          if(child)
+          {
+             if(child.name == "myhitarea" || getQualifiedClassName(child).indexOf("hitarea") >= 0)
+             {
+                child.addFrameScript(0,null);
+                child.visible = true;
+                child.alpha = 0;
+                container["hitArea"] = null;
+                container.mouseEnabled = false;
+             }
+             else
+             {
+                this.clickOutlines(child);
+             }
+          }
+       }
+    }
+
+    public function getRandomEncountScene(n:*) : Array""")
+# The sparkles of an item appear anywhere in its "backarea", also where its picture is
+# transparent, so the whole box is clickable.
+_setBg_setEncountEvent_patch = dedent("""\
+    encount.buttonMode = true;
+    encount.backarea.addFrameScript(0,null);
+    encount.backarea.visible = true;
+    encount.backarea.alpha = 0;""")
+
 # ---------------
 # Feature tweaks
 # ---------------
@@ -284,6 +328,7 @@ SWF_PATHS = {
     "pdw_share.swf":  _SWF_DIR / "pdw" / "assets" / "pdw_share.swf",
     "pdw_world.swf":  _SWF_DIR / "pdw" / "assets" / "pdw_world.swf",
     "pdw_footprint.swf": _SWF_DIR / "pdw" / "assets" / "pdw_footprint.swf",
+    "pdw_island.swf": _SWF_DIR / "pdw" / "assets" / "pdw_island.swf",
 }
 
 def _pokemon_renderer_patches(package: str) -> tuple[Insertion, ...]:
@@ -416,6 +461,13 @@ INSERTIONS: dict[str, tuple[Insertion, ...]] = {
     ),
     "pdw_world.swf": (
         Insertion("bfp.tpc.pdw.world.World", "json.friend_list.splice(i,1);\nbreak;", _World_moveCount_patch),
+    ),
+    "pdw_island.swf": (
+        Insertion("bfp.pdw.yumeshima.courseData", "this.main_course_list[i].template = new sceneClass();",
+                  _courseData_template_patch),
+        Insertion("bfp.pdw.yumeshima.courseData", "public function getRandomEncountScene(n:*) : Array",
+                  _courseData_clickOutlines_patch),
+        Insertion("bfp.pdw.yumeshima.setBg", "encount.buttonMode = true;", _setBg_setEncountEvent_patch),
     ),
 }
 

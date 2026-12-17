@@ -73,6 +73,10 @@ Game Sync ID linking calls (`api/server.py`), and no test accounts with a known 
 (`json_data/customize.json`), and minigame 11 (serving drinks), which hangs while loading in Ruffle, is replaced
 by minigame 9 (`json_data/dream_islands.json`). Same license as upstream (AGPL, see LICENSE).
 
+Modified 2026-12-17: sparkles and rustling objects on the Dream Island can be clicked behind light beams and the
+transparent corners of other pictures, which Ruffle wrongly counts as clicked (`utils/patching/swf_patches.py`,
+`patches/pdw_island.patched.swf`).
+
 # Things that are not working
 
 - Sending Dream Pal requests
