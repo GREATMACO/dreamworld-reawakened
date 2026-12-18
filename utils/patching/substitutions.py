@@ -2,10 +2,11 @@
 
 They are applied each time a file is served (utils/assets.py).
 """
+import json
 from dataclasses import dataclass
 from functools import cache
 
-from config import SUPPORTED_LANGUAGES
+from config import ACCOUNT_PAGE, SUPPORTED_LANGUAGES
 from utils.language import current_language
 
 
@@ -216,6 +217,8 @@ def _global_subs(lang: str) -> tuple[Substitution, ...]:
         Substitution(b'oncontextmenu="return false"', b""),
         Substitution(b'ondragstart="return false"',   b""),
         Substitution(b'onselectstart="return false"', b""),
+        *([Substitution(b"that.showGsidcRegisterDialog()", f"location.replace({json.dumps(ACCOUNT_PAGE)})".encode())]
+          if ACCOUNT_PAGE else []),
     )
 
 

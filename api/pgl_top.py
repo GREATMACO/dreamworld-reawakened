@@ -123,9 +123,14 @@ def login(query: Query) -> dict:
     password = query.get("password", "")
 
     accounts.delete_expired_accounts()
-    account = accounts.get_account_by_username(username)
+    if "password_token" in query:  # a one-time login (the name keeps it out of the log)
+        account = accounts.redeem_login_token(query["password_token"])
+    else:
+        account = accounts.get_account_by_username(username)
+        if account and not check_password_hash(account["password_hash"], password):
+            account = None
 
-    if account is None or not check_password_hash(account["password_hash"], password):
+    if account is None:
         return {"error": message("bad_login")}
 
     if not account["activated"]:

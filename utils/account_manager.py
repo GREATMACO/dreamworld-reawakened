@@ -1,4 +1,5 @@
 """Trainer Club accounts and the Game Sync IDs linked to them (an SQLite database)."""
+import hashlib
 import sqlite3
 import time
 from typing import Literal, cast
@@ -41,6 +42,13 @@ class AccountManager(SQLiteStore):
         CREATE TABLE IF NOT EXISTS account_gscds (
             gscd TEXT PRIMARY KEY,
             username TEXT NOT NULL
+        )""",
+        # one-time logins written by a companion service on the same database (SHA-256 of the token, unix seconds)
+        """
+        CREATE TABLE IF NOT EXISTS login_tokens (
+            token_hash TEXT PRIMARY KEY,
+            username TEXT NOT NULL,
+            expires_at INTEGER NOT NULL
         )""",
     )
 
@@ -103,6 +111,15 @@ class AccountManager(SQLiteStore):
         if not username:
             return None
         return self._fetch_account("SELECT * FROM accounts WHERE username = ? COLLATE NOCASE", username)
+
+    def redeem_login_token(self, token: str) -> Account | None:
+        """Use up a one-time login token and return its account, or None if it's unknown or expired."""
+        token_hash = hashlib.sha256(token.encode()).hexdigest()
+        with self._conn:
+            row = self._fetch_one("SELECT username FROM login_tokens WHERE token_hash = ? AND expires_at > ?",
+                                  token_hash, int(time.time()))
+            used = self._conn.execute("DELETE FROM login_tokens WHERE token_hash = ?", (token_hash,)).rowcount
+        return self.get_account_by_username(row["username"]) if row and used else None
 
     def activate_account(self, token: str) -> None:
         """Activate the account with this activation token."""

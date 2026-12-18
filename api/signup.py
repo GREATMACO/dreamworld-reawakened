@@ -10,6 +10,7 @@ from flask import Blueprint, Response, current_app, redirect, request
 from werkzeug.security import generate_password_hash
 from werkzeug.wrappers import Response as WerkzeugResponse
 
+import config
 from config import SUPPORTED_LANGUAGES, EmailNotConfiguredError
 from utils import text
 from utils.account_manager import accounts
@@ -37,6 +38,12 @@ BIRTH_MONTHS = {str(month) for month in range(1, 13)}
 PRIVACY_SETTINGS = set(get_args(Privacy))
 
 signup = Blueprint("signup", __name__)
+
+
+@signup.before_request
+def closed_with_a_companion() -> Response | None:
+    """A companion service (ACCOUNT_PAGE) creates the accounts, so this sign-up is closed."""
+    return not_found(request.path) if config.ACCOUNT_PAGE else None
 
 
 def signup_url(lang: str) -> str:

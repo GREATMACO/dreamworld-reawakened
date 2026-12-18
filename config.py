@@ -25,6 +25,9 @@ DEFAULT_SITE_LANGUAGE = os.environ.get("DW_LANG", DEFAULT_LANGUAGE)
 if DEFAULT_SITE_LANGUAGE not in SUPPORTED_LANGUAGES:
     raise ValueError(f"DW_LANG must be one of {', '.join(SUPPORTED_LANGUAGES)}, not {DEFAULT_SITE_LANGUAGE!r}")
 
+# Where players link a Game Sync ID, when a companion service does that instead of the site's own dialog (a path or URL).
+ACCOUNT_PAGE = os.environ.get("DW_ACCOUNT_PAGE", "")
+
 
 def get_secret_key() -> str:
     """Flask's session-signing key, created in the save directory on first use."""

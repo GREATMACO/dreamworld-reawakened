@@ -12,12 +12,14 @@ from urllib.parse import parse_qs, urlsplit
 from flask import Blueprint, Flask, Response, current_app, redirect, request
 from werkzeug.wrappers import Response as WerkzeugResponse
 
+import config
 from api.routes import HANDLERS, Query, load_handlers
 from api.signup import signup
 from config import SUPPORTED_LANGUAGES, get_secret_key
 from game_sync_server.entralinked.utility.db_manager import db
 from utils.account_manager import accounts
 from utils.assets import not_found, path_inside, resolve_static, serve_file, site_dir
+from utils.auth import drop_stale_session
 from utils.language import LANGUAGE_COOKIE, current_language
 from utils.patching import SWF_PATHS, get_patched_swf
 
@@ -30,14 +32,25 @@ NO_CACHE_HEADERS = {
 
 site = Blueprint("site", __name__)
 
-# These log a browser in or link a Game Sync ID. A reverse proxy can only filter them by the query string, so a POST
+# These log a browser in, or link or look up a Game Sync ID. A reverse proxy can only filter them by the query string, so a POST
 # body may not select them: `?p=` in the URL must name them.
 QUERY_ONLY_APIS = frozenset({
     "pgl.top.login",
     "pgl.member.profile.init_create",
     "pgl.member.profile.init_create_confirm",
     "pgl.member.profile.gsid_create",
+    "pgl.member.profile.rom_check",
 })
+
+
+def _left_to_the_companion(api_name: str | None, query: Query) -> bool:
+    """With a companion service (ACCOUNT_PAGE) this site checks no passwords and links nothing.
+
+    Refused here as well as in the proxy: a proxy's query filter does not see a query it cannot parse.
+    """
+    if not config.ACCOUNT_PAGE or api_name not in QUERY_ONLY_APIS:
+        return False
+    return api_name != "pgl.top.login" or "password_token" not in query
 
 
 # ---------------
@@ -63,7 +76,10 @@ def _params(data: str) -> Query:
 
 
 def _call_api(method: str, query: Query) -> Response:
+    drop_stale_session()
     api_name = query.get("p")
+    if _left_to_the_companion(api_name, query):
+        return Response("{}", status=403, content_type="application/json; charset=utf-8")
     logged_query = {name: "***" if "password" in name else value for name, value in query.items()}
     current_app.logger.info("API %s: %s %s", method, api_name, logged_query)
 
@@ -159,6 +175,8 @@ def create_app() -> Flask:
     app = Flask(__name__)
     app.logger.setLevel(logging.DEBUG if logging.getLogger().isEnabledFor(logging.DEBUG) else logging.INFO)
     app.secret_key = get_secret_key()
+    # the cookie is sent again when the session changes, so the flags have to be set here too
+    app.config.update(SESSION_COOKIE_SAMESITE="Lax", SESSION_COOKIE_SECURE=bool(config.ACCOUNT_PAGE))
     app.register_blueprint(signup)
     app.register_blueprint(site)
 
