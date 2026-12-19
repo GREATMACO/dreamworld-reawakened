@@ -199,6 +199,19 @@ def _file_subs(lang: str) -> dict[str, tuple[Substitution, ...]]:
         ),
     }
 
+# The start page asks for a password and looks like the 2012 original, so it says whose it is. Only the start page has this
+# body tag. Its viewport is fixed at 1024 px, so phones need the larger type to read the notice.
+_START_BODY = b'<body oncontextmenu="return false" ondragstart="return false" onselectstart="return false">'
+_FAN_NOTICE = (
+    "<style>#fan-notice{margin:0;padding:8px 16px;background:#f9e2ae;border-bottom:3px solid #f15a24;color:#4a2600;"
+    "font:700 13px/1.4 Verdana,Arial,sans-serif;text-align:center}#fan-notice a{color:#00457a;text-decoration:underline}"
+    "@media (max-device-width:600px){#fan-notice{font-size:34px;padding:14px 20px}}</style>"
+    '<p id="fan-notice">Fan project by <a href="https://dualscreenduels.pages.dev/">Dual Screen Duels</a>. '
+    "Not affiliated with Nintendo, Game Freak or The Pok\u00e9mon Company. Do not use your Nintendo or Pok\u00e9mon "
+    'password here. <a href="https://dualscreenduels.pages.dev/legal#privacy">Privacy</a></p>'
+).encode()
+
+
 @cache
 def _global_subs(lang: str) -> tuple[Substitution, ...]:
     """Substitutions applied to every patchable file, for a site language."""
@@ -214,6 +227,7 @@ def _global_subs(lang: str) -> tuple[Substitution, ...]:
         Substitution(f"https://edgecastcdn.net/002759/origin/gus.pokemon/{lang}/".encode(), f"/pgl-363/{lang}/".encode()),
         Substitution(b"src:gus_src", f"src:'/pgl-363/{lang}'".encode()),
         Substitution(b"en.pokemon-gl.com", f"{lang}.pokemon-gl.com".encode()),
+        Substitution(_START_BODY, _START_BODY + _FAN_NOTICE),  # before the attributes are removed below
         Substitution(b'oncontextmenu="return false"', b""),
         Substitution(b'ondragstart="return false"',   b""),
         Substitution(b'onselectstart="return false"', b""),
