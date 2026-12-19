@@ -210,16 +210,16 @@ _FAN_NOTICE = (
     '#dsd-note .w{padding:.7em .9em;border-left:.3em solid #f15a24;background:#2d2826;font-weight:700}#dsd-note form{margin:1.2em 0 0;padding:0}'
     '#dsd-note button{display:block;width:100%;margin:0;padding:.85em;border:0;background:#f15a24;color:#1d1b1a;font:700 1.05em Arial,Helvetica,sans-serif;cursor:pointer;clip-path:polygon(0 0,calc(100% - .8em) 0,100% .8em,100% 100%,0 100%)}'
     '#dsd-note button:hover{background:#ff7a45}#dsd-note button:focus-visible{outline:2px solid #fff;outline-offset:-5px}'
-    '#dsd-note a{display:block;padding:.8em 0 .2em;color:#f4efe9;text-align:center;text-decoration:underline}#dsd-note a:focus-visible{outline:2px solid #ff8a4c;outline-offset:-2px}'
+    '#dsd-note a{display:block;padding:.8em 0 .2em;color:#f4efe9;text-align:center;text-decoration:underline}#dsd-note p a{display:inline;padding:0}#dsd-note a:focus-visible{outline:2px solid #ff8a4c;outline-offset:-2px}'
     '#fan-foot{position:fixed;z-index:9999;left:0;right:0;bottom:0;margin:0;padding:3px 8px;background:#1d1b1a;color:#f4efe9;font:11px/1.4 Arial,sans-serif;text-align:center}#fan-foot a{color:#ff8a4c}'
     '@media (max-device-width:600px){#dsd-note{font-size:36px}#fan-foot{font-size:28px}}</style>'
-    '<dialog id="dsd-note" aria-labelledby="dsd-note-title" aria-describedby="dsd-note-text"><p class="k">Fan project</p><p class="t" id="dsd-note-title">Made by Dual Screen Duels</p>'
+    '<dialog id="dsd-note" aria-labelledby="dsd-note-title" aria-describedby="dsd-note-text"><p class="k">Fan project</p><p class="t" id="dsd-note-title">Run by Dual Screen Duels</p><p><a href="https://github.com/minibug1021/dreamworld-reawakened">Dream World Reawakened by minibug1021</a></p>'
     '<div id="dsd-note-text"><p>Not affiliated with Nintendo, Game Freak or The Pok\u00e9mon Company.</p><p class="w">Do not use your Nintendo or Pok\u00e9mon password here.</p></div>'
     '<form method="dialog"><button autofocus>Got it</button></form><a href="https://dualscreenduels.pages.dev/legal#privacy">Privacy</a></dialog>'
     '<script>(function(){var d=document.getElementById("dsd-note"),k="dsd-fan-notice",s="";'
     'try{s=localStorage.getItem(k)}catch(e){}if(!d.showModal||s==="closed")return;'
     'd.addEventListener("close",function(){try{localStorage.setItem(k,"closed")}catch(e){}});d.showModal()})();</script>'
-    '<noscript><p id="fan-foot">Fan project by Dual Screen Duels. Not affiliated with Nintendo. <a href="https://dualscreenduels.pages.dev/legal#privacy">Privacy</a></p></noscript>'
+    '<noscript><p id="fan-foot"><a href="https://github.com/minibug1021/dreamworld-reawakened">Dream World Reawakened by minibug1021</a>. Run by Dual Screen Duels, not affiliated with Nintendo. <a href="https://dualscreenduels.pages.dev/legal#privacy">Privacy</a></p></noscript>'
 ).encode()
 
 
