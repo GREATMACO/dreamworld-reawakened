@@ -199,16 +199,27 @@ def _file_subs(lang: str) -> dict[str, tuple[Substitution, ...]]:
         ),
     }
 
-# The start page asks for a password and looks like the 2012 original, so it says whose it is. Only the start page has this
-# body tag. Its viewport is fixed at 1024 px, so phones need the larger type to read the notice.
+# The start page asks for a password and looks like the 2012 original, so a popup says whose it is until it is closed once
+# (the account pages use the same localStorage key). Only the start page has this body tag. Its viewport is fixed at
+# 1024 px, so phones need the larger type.
 _START_BODY = b'<body oncontextmenu="return false" ondragstart="return false" onselectstart="return false">'
 _FAN_NOTICE = (
-    "<style>#fan-notice{margin:0;padding:8px 16px;background:#f9e2ae;border-bottom:3px solid #f15a24;color:#4a2600;"
-    "font:700 13px/1.4 Verdana,Arial,sans-serif;text-align:center}#fan-notice a{color:#00457a;text-decoration:underline}"
-    "@media (max-device-width:600px){#fan-notice{font-size:34px;padding:14px 20px}}</style>"
-    '<p id="fan-notice">Fan project by <a href="https://dualscreenduels.pages.dev/">Dual Screen Duels</a>. '
-    "Not affiliated with Nintendo, Game Freak or The Pok\u00e9mon Company. Do not use your Nintendo or Pok\u00e9mon "
-    'password here. <a href="https://dualscreenduels.pages.dev/legal#privacy">Privacy</a></p>'
+    '<style>'
+    '#dsd-note{box-sizing:border-box;width:min(26em,calc(100% - 2em));margin:auto;padding:1.7em 1.7em 1em;border:0;border-top:.45em solid #f15a24;background:#1d1b1a;color:#f4efe9;font:14px/1.45 Arial,Helvetica,sans-serif;text-align:left;clip-path:polygon(0 0,calc(100% - 2.4em) 0,100% 2.4em,100% 100%,0 100%)}'
+    '#dsd-note::backdrop{background:rgba(12,10,9,.72)}#dsd-note p{margin:0 0 .9em}#dsd-note .k{margin:0;color:#ff8a4c;font-weight:700}#dsd-note .t{font-size:1.55em;font-weight:700;line-height:1.2}'
+    '#dsd-note .w{padding:.7em .9em;border-left:.3em solid #f15a24;background:#2d2826;font-weight:700}#dsd-note form{margin:1.2em 0 0;padding:0}'
+    '#dsd-note button{display:block;width:100%;margin:0;padding:.85em;border:0;background:#f15a24;color:#1d1b1a;font:700 1.05em Arial,Helvetica,sans-serif;cursor:pointer;clip-path:polygon(0 0,calc(100% - .8em) 0,100% .8em,100% 100%,0 100%)}'
+    '#dsd-note button:hover{background:#ff7a45}#dsd-note button:focus-visible{outline:2px solid #fff;outline-offset:-5px}'
+    '#dsd-note a{display:block;padding:.8em 0 .2em;color:#f4efe9;text-align:center;text-decoration:underline}#dsd-note a:focus-visible{outline:2px solid #ff8a4c;outline-offset:-2px}'
+    '#fan-foot{position:fixed;z-index:9999;left:0;right:0;bottom:0;margin:0;padding:3px 8px;background:#1d1b1a;color:#f4efe9;font:11px/1.4 Arial,sans-serif;text-align:center}#fan-foot a{color:#ff8a4c}'
+    '@media (max-device-width:600px){#dsd-note{font-size:36px}#fan-foot{font-size:28px}}</style>'
+    '<dialog id="dsd-note" aria-labelledby="dsd-note-title" aria-describedby="dsd-note-text"><p class="k">Fan project</p><p class="t" id="dsd-note-title">Made by Dual Screen Duels</p>'
+    '<div id="dsd-note-text"><p>Not affiliated with Nintendo, Game Freak or The Pok\u00e9mon Company.</p><p class="w">Do not use your Nintendo or Pok\u00e9mon password here.</p></div>'
+    '<form method="dialog"><button autofocus>Got it</button></form><a href="https://dualscreenduels.pages.dev/legal#privacy">Privacy</a></dialog>'
+    '<script>(function(){var d=document.getElementById("dsd-note"),k="dsd-fan-notice",s="";'
+    'try{s=localStorage.getItem(k)}catch(e){}if(!d.showModal||s==="closed")return;'
+    'd.addEventListener("close",function(){try{localStorage.setItem(k,"closed")}catch(e){}});d.showModal()})();</script>'
+    '<noscript><p id="fan-foot">Fan project by Dual Screen Duels. Not affiliated with Nintendo. <a href="https://dualscreenduels.pages.dev/legal#privacy">Privacy</a></p></noscript>'
 ).encode()
 
 
