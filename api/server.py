@@ -13,6 +13,7 @@ from flask import Blueprint, Flask, Response, current_app, redirect, request
 from werkzeug.wrappers import Response as WerkzeugResponse
 
 import config
+from api.dls import dls
 from api.routes import HANDLERS, Query, load_handlers
 from api.signup import signup
 from config import SUPPORTED_LANGUAGES, get_secret_key
@@ -178,6 +179,7 @@ def create_app() -> Flask:
     # the cookie is sent again when the session changes, so the flags have to be set here too
     app.config.update(SESSION_COOKIE_SAMESITE="Lax", SESSION_COOKIE_SECURE=bool(config.ACCOUNT_PAGE))
     app.register_blueprint(signup)
+    app.register_blueprint(dls)
     app.register_blueprint(site)
 
     @app.after_request
