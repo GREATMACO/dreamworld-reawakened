@@ -114,6 +114,43 @@ def _privacy_dialog_subs(lang: str) -> tuple[Substitution, ...]:
     return (Substitution(old.encode(), new.format(page=html.escape(ACCOUNT_PAGE, quote=True)).encode()),)
 
 
+_RUFFLE_CONFIG_JS = b"""\
+window.RufflePlayer = window.RufflePlayer || {};
+(function() {
+  var choices = { rq: ['low', 'medium', 'high', 'best'], rr: ['wgpu-webgl', 'webgl', 'canvas'] };
+  var config = { autoplay: 'on', unmuteOverlay: 'hidden', quality: window.devicePixelRatio > 1 ? 'low' : 'high' };
+  var keys = { rq: 'quality', rr: 'preferredRenderer' };
+  var store = null;
+  try { store = window.localStorage; } catch (e) {}
+  for (var name in choices) {
+    var asked = (location.search.match(new RegExp('[?&]' + name + '=([\\\\w-]+)')) || [])[1];
+    try {
+      if (asked === 'reset') { store.removeItem('dw_' + name); asked = null; }
+      else if (asked && choices[name].indexOf(asked) >= 0) { store.setItem('dw_' + name, asked); }
+      else { asked = store.getItem('dw_' + name); }
+    } catch (e) {}
+    if (asked && choices[name].indexOf(asked) >= 0) { config[keys[name]] = asked; }
+  }
+  window.RufflePlayer.config = $.extend({}, window.RufflePlayer.config, config);
+  if (/[?&]fps=1/.test(location.search)) {
+    var box = document.createElement('div');
+    box.style.cssText = 'position:fixed;top:0;left:0;z-index:99999;background:#000;color:#0f0;font:12px monospace;padding:2px 6px';
+    var frames = 0, last = Date.now();
+    var tick = function() {
+      frames++;
+      var now = Date.now();
+      if (now - last >= 1000) {
+        box.textContent = Math.round(frames * 1000 / (now - last)) + ' fps | q=' + config.quality + ' r=' + (config.preferredRenderer || 'auto') + ' dpr=' + window.devicePixelRatio;
+        frames = 0; last = now;
+      }
+      window.requestAnimationFrame(tick);
+    };
+    window.addEventListener('load', function() { document.body.appendChild(box); tick(); });
+  }
+})();
+"""
+
+
 @cache
 def _file_subs(lang: str) -> dict[str, tuple[Substitution, ...]]:
     """File name -> substitutions for that file, for a site language."""
@@ -122,11 +159,11 @@ def _file_subs(lang: str) -> dict[str, tuple[Substitution, ...]]:
             # Ruffle only starts a SWF once the browser allows sound, and otherwise shows a play
             # button, which is invisible on the 1x1 music player and covers the volume slider.
             # Mini games crawl on high-DPI screens (M1 Mac); 'low' drops anti-aliasing there only.
+            # The ?rq= (quality) and ?rr= (renderer) switches and ?fps=1 let a tester try other
+            # settings on the live site; they are remembered in localStorage (?rq=reset clears).
             Substitution(
                 b"var PGL = function() {\n",
-                b"window.RufflePlayer = window.RufflePlayer || {};\n"
-                b"window.RufflePlayer.config = $.extend({}, window.RufflePlayer.config, { autoplay: 'on', unmuteOverlay: 'hidden', quality: window.devicePixelRatio > 1 ? 'low' : 'high' });\n"
-                b"\n"
+                _RUFFLE_CONFIG_JS + b"\n"
                 b"var PGL = function() {\n",
             ),
             Substitution(
