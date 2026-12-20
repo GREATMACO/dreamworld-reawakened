@@ -77,10 +77,11 @@ def _file_subs(lang: str) -> dict[str, tuple[Substitution, ...]]:
         "pgl.js": (
             # Ruffle only starts a SWF once the browser allows sound, and otherwise shows a play
             # button, which is invisible on the 1x1 music player and covers the volume slider.
+            # Mini games crawl on high-DPI screens (M1 Mac); 'low' drops anti-aliasing there only.
             Substitution(
                 b"var PGL = function() {\n",
                 b"window.RufflePlayer = window.RufflePlayer || {};\n"
-                b"window.RufflePlayer.config = $.extend({}, window.RufflePlayer.config, { autoplay: 'on', unmuteOverlay: 'hidden' });\n"
+                b"window.RufflePlayer.config = $.extend({}, window.RufflePlayer.config, { autoplay: 'on', unmuteOverlay: 'hidden', quality: window.devicePixelRatio > 1 ? 'low' : 'high' });\n"
                 b"\n"
                 b"var PGL = function() {\n",
             ),
