@@ -25,6 +25,7 @@ from utils.models import EntralinkItem, GameSync, Member, PlayerData
 JST = ZoneInfo("Asia/Tokyo")
 
 DREAM_WORLD_TOTAL_COOLDOWN_SECONDS = 20 * SECONDS_PER_HOUR
+DREAM_WORLD_PLAY_WINDOW_SECONDS    = 1 * SECONDS_PER_HOUR  # re-entering is allowed this long after a start
 
 
 def now_jst_str() -> str:
@@ -162,6 +163,19 @@ def get_nextstart_remaintime(gscd: str | None = None) -> int:
         return 0
     next_start_at = last_started_at + DREAM_WORLD_TOTAL_COOLDOWN_SECONDS
     return max(0, next_start_at - int(time.time()))
+
+
+def play_window_state(gscd: str | None = None) -> str:
+    """Return "open" (no session in the last 20 h), "reenter" (inside the 1 h play window) or "closed".
+
+    This is the rule the PGL page applies to nextstart_remaintime (pgl.js PDW.INTERMISSION and RE_ENTER_DURATION).
+    """
+    remains = get_nextstart_remaintime(gscd)
+    if remains <= 0:
+        return "open"
+    if remains > DREAM_WORLD_TOTAL_COOLDOWN_SECONDS - DREAM_WORLD_PLAY_WINDOW_SECONDS:
+        return "reenter"
+    return "closed"
 
 
 def sleeping_flag(status: PlayerStatus) -> int:

@@ -16,9 +16,9 @@ from utils.models import Account, Member
 DAYS_UNTIL_ITEM_DELETION = 100
 BERRY_DREAM_POINTS       = 10
 
-# TEMPORARY: bypass the 1-hour PDW play limit (and the 20-hour re-entry
-# cooldown). Set to False to restore the original behavior.
-DISABLE_PLAY_TIME_LIMIT     = True
+# True bypasses the 1-hour PDW play window and the 20-hour cooldown (testing only).
+# False is the original behavior, see save_data.play_window_state.
+DISABLE_PLAY_TIME_LIMIT     = False
 NO_LIMIT_HOUR_TIMER_SECONDS = 2_000_000
 NO_LIMIT_REMAINTIME         = 19 * SECONDS_PER_HOUR + NO_LIMIT_HOUR_TIMER_SECONDS
 

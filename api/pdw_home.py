@@ -2,6 +2,7 @@
 import time
 from random import randint
 
+from api import pgl_top
 from api.pdw_dreamland import befriended_entry
 from api.routes import Query, endpoint, query_id, query_int
 from game_sync_server.entralinked.utility.db_manager import db
@@ -233,7 +234,11 @@ def pdw_start(_query: Query) -> dict:
     member = save_data.read_member(gscd)
 
     db.expire_stale(save_data.now_jst_str())
-    save_data.record_session_start(timestamp)
+    state = "open" if pgl_top.DISABLE_PLAY_TIME_LIMIT else save_data.play_window_state(gscd)
+    if state == "closed":
+        raise ValueError("The Dream World is closed until the 20 hour wait is over")
+    if state != "reenter":  # entering again inside the 1 hour window must not restart the clock
+        save_data.record_session_start(timestamp)
     pokemon_name = text.lookup_str("pokemon", member["pokemon_no"], game_language(member.get("langcode")))
     update: Member = {"pokemon_name": pokemon_name, "point": 0,
                       "dreamland_visits_left": randint(*DREAMLAND_VISITS_PER_SESSION)}
@@ -251,7 +256,12 @@ def pdw_start(_query: Query) -> dict:
 
 @endpoint("pdw.home.pdw_timecheck", methods=("POST",))
 def pdw_timecheck(_query: Query) -> dict:
-    """Save how long is left before the next session can start."""
+    """Save how long is left before the next session can start.
+
+    Once the 1 hour play window is over this fails, which the island answers with its time-is-up error dialog.
+    """
+    if not pgl_top.DISABLE_PLAY_TIME_LIMIT and save_data.play_window_state() == "closed":
+        raise ValueError("The 1 hour play window is over")
     save_data.update_member({"nextstart_remaintime": save_data.get_nextstart_remaintime()})
     return {}
 
