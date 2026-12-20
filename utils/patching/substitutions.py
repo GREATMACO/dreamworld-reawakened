@@ -132,6 +132,25 @@ window.RufflePlayer = window.RufflePlayer || {};
     if (asked && choices[name].indexOf(asked) >= 0) { config[keys[name]] = asked; }
   }
   window.RufflePlayer.config = $.extend({}, window.RufflePlayer.config, config);
+  // Ruffle never frees a closed mini game, so the island slows down with every game played
+  // (ruffle-rs/ruffle#24864, #24918). ?rl=N reloads the page after N closed games (off by default).
+  var reloadAfter = 0;
+  var wanted = (location.search.match(/[?&]rl=(\\w+)/) || [])[1];
+  try {
+    if (wanted === 'reset') { store.removeItem('dw_rl'); wanted = null; }
+    else if (/^([1-9]|1\\d|20)$/.test(wanted || '')) { store.setItem('dw_rl', wanted); }
+    else { wanted = store.getItem('dw_rl'); }
+  } catch (e) {}
+  if (/^([1-9]|1\\d|20)$/.test(wanted || '')) { reloadAfter = parseInt(wanted, 10); }
+  window.dsdGameClosed = function() {
+    var played = 1;
+    try { played = (parseInt(window.sessionStorage.getItem('dw_games'), 10) || 0) + 1; } catch (e) {}
+    if (reloadAfter && played >= reloadAfter) {
+      played = 0;
+      window.setTimeout(function() { location.reload(); }, 2000);
+    }
+    try { window.sessionStorage.setItem('dw_games', played); } catch (e) {}
+  };
   if (/[?&]fps=1/.test(location.search)) {
     var box = document.createElement('div');
     box.style.cssText = 'position:fixed;top:0;left:0;z-index:99999;background:#000;color:#0f0;font:12px monospace;padding:2px 6px';
@@ -140,7 +159,7 @@ window.RufflePlayer = window.RufflePlayer || {};
       frames++;
       var now = Date.now();
       if (now - last >= 1000) {
-        box.textContent = Math.round(frames * 1000 / (now - last)) + ' fps | q=' + config.quality + ' r=' + (config.preferredRenderer || 'auto') + ' dpr=' + window.devicePixelRatio;
+        box.textContent = Math.round(frames * 1000 / (now - last)) + ' fps | q=' + config.quality + ' r=' + (config.preferredRenderer || 'auto') + ' dpr=' + window.devicePixelRatio + ' games=' + (window.sessionStorage.getItem('dw_games') || 0) + '/' + (reloadAfter || 'off');
         frames = 0; last = now;
       }
       window.requestAnimationFrame(tick);

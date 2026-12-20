@@ -9,6 +9,11 @@ main.gamemanagerCloseGameWindowHandler now stops all sound and starts the other 
     PDWBridge.restartBGM();            // the site's music, still muted on the island
     _soundlib.playTrack("init");       // the island's music, the same two calls
     _soundlib.changeTrack("start");    // as when the island opens
+    ExternalInterface.call("dsdGameClosed");  // lets the page count games (see pgl.js)
+
+Ruffle's unloadAndStop() only unloads: the game's classes and listeners stay in memory
+(ruffle-rs/ruffle#24864, #24918, #24032), so the island gets slower with every game played.
+The page hook is the only handle we have; it can reload the page after N games (?rl=N).
 """
 from utils.patching.return_home import _Abc, _Pools, _Reader, _end_of_u30, _grown_pool, _u30, rewrite_abc
 
@@ -41,9 +46,14 @@ def _patch_abc(data: bytes) -> bytes | None:
              + _op(0x60, bridges[0]) + _op(0x4F, pools.qname("", "restartBGM"), 0)
              + soundlib + _op(0x2C, pools.string("init")) + _op(0x4F, pools.qname("", "playTrack"), 1)
              + soundlib + _op(0x2C, pools.string("start")) + _op(0x4F, pools.qname("", "changeTrack"), 1))
-    if code[entry:].startswith(added):
+    hook = (_op(0x60, pools.qname("flash.external", "ExternalInterface")) + _op(0x2C, pools.string("dsdGameClosed"))
+            + _op(0x4F, pools.qname("", "call"), 1))
+    if code[entry:].startswith(added + hook):
         return data  # already patched
-    code = code[:entry] + added + code[entry:]
+    if code[entry:].startswith(added):  # patched before the hook existed
+        code = code[:entry + len(added)] + hook + code[entry + len(added):]
+    else:
+        code = code[:entry] + added + hook + code[entry:]
 
     strings = pools.strings[len(abc.strings):]
     namespaces = pools.namespaces[len(abc.namespaces):]

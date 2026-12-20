@@ -40,3 +40,7 @@ def test_all_sound_stops_and_the_island_and_site_music_start_again() -> None:
 def test_patching_twice_changes_nothing() -> None:
     swf = ISLAND.read_bytes()
     assert zlib.decompress(stop_minigame_music(swf)[8:]) == zlib.decompress(swf[8:])
+
+
+def test_closing_a_game_tells_the_page() -> None:
+    assert b"dsdGameClosed" in zlib.decompress(ISLAND.read_bytes()[8:])

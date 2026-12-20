@@ -14,3 +14,9 @@ def test_ruffle_settings_can_be_tried_with_url_switches() -> None:
     for part in (b"low', 'medium', 'high', 'best'", b"wgpu-webgl', 'webgl', 'canvas'",
                  b"preferredRenderer", b"fps=1", b"localStorage"):
         assert part in new
+
+
+def test_page_can_reload_after_n_closed_games() -> None:
+    new = _new_pgl_js()
+    for part in (b"window.dsdGameClosed", b"rl=", b"dw_games", b"location.reload()"):
+        assert part in new
