@@ -28,8 +28,8 @@ class AccountManager(SQLiteStore):
             email TEXT NOT NULL,
             country INTEGER,
             birth_month INTEGER,
-            pgl_privacy TEXT,
-            dw_privacy TEXT,
+            pgl_privacy TEXT NOT NULL DEFAULT 'everyone',
+            dw_privacy TEXT NOT NULL DEFAULT 'everyone',
             activated INTEGER NOT NULL DEFAULT 0,
             activation_token TEXT,
             active_gscd TEXT,
@@ -68,8 +68,8 @@ class AccountManager(SQLiteStore):
         return self._conn.execute("SELECT COUNT(*) FROM accounts WHERE registered == 1").fetchone()[0]
 
     def create_account(self, username: str, password_hash: str, email: str, country: int,
-                       birth_month: int, pgl_privacy: Privacy, dw_privacy: Privacy,
-                       activation_token: str) -> bool:
+                       birth_month: int, activation_token: str,
+                       pgl_privacy: Privacy = "everyone", dw_privacy: Privacy = "everyone") -> bool:
         """Create an account that is not activated yet.
 
         Return False and create nothing if the username is taken.

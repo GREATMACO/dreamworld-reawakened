@@ -2,6 +2,7 @@
 
 They are applied each time a file is served (utils/assets.py).
 """
+import html
 import json
 from dataclasses import dataclass
 from functools import cache
@@ -68,6 +69,49 @@ window.dsdAskReturnHome = function () {
 """
 _GAME_ATTRIBUTES = b'var attributes = { id:"flashcontent" };'
 _RETURN_HOME_PATCH = Substitution(_GAME_ATTRIBUTES, _GAME_ATTRIBUTES + _RETURN_HOME_POPUP.encode())
+
+
+# The Privacy Settings dialog of the profile page says the settings live on Pokemon.com. They live on our account
+# page (ACCOUNT_PAGE) now, so the text and the link say so. Other languages keep their text.
+_PRIVACY_DIALOG_TEXT = {
+    "en": (
+        'Your PGL privacy settings are managed on your Pokemon.com Profile page. To view and change your settings, please visit Pokemon.com.<br />'
+        'Visit Pokemon.com now: <a href="http://www.pokemon.com">http://www.pokemon.com</a><br />',
+        'Your privacy settings are managed on your Dream World account page. You can change them there at any time.<br />'
+        'Open it now: <a href="{page}">Account page</a><br />',
+    ),
+    "de": (
+        'Du kannst deine PGL-Privateinstellungen auf deiner pokemon.de Profilseite kontrollieren. Besuche <a href="http://www.pokemon.de.">http://www.pokemon.de.</a> '
+        'Dort kannst du je eine Spielsynchro ID pro Spielesoftware Pokémon Schwarze Edition und Weiße Edition registrieren.',
+        'Deine Privateinstellungen verwaltest du auf deiner Dream-World-Kontoseite. Du kannst sie dort jederzeit ändern.<br />'
+        'Jetzt öffnen: <a href="{page}">Kontoseite</a>',
+    ),
+    "es": (
+        'La configuración de tu nivel de privacidad de PGL está definida en tu página de perfil de pokemon.es. Para ver y modificar tu configuración, dirígete a pokemon.es.<br />'
+        'Visita pokemon.es ahora:<br /><a href="http://www.pokemon.es">http://www.pokemon.es</a>',
+        'Tu configuración de privacidad se gestiona en la página de tu cuenta de Dream World. Puedes cambiarla allí en cualquier momento.<br />'
+        'Abrirla ahora: <a href="{page}">Página de la cuenta</a>',
+    ),
+    "fr": (
+        'Vos paramètres de confidentialité pour le PGL sont définis dans votre profil sur pokemon.fr. Pour voir ou changer vos paramètres, veuilez vous rendre sur pokemon.fr.<br />'
+        'Visitez pokemon.fr maintenant : <a href="http://www.pokemon.fr">http://www.pokemon.fr</a>',
+        'Vos paramètres de confidentialité se gèrent sur la page de votre compte Dream World. Vous pouvez les modifier à tout moment.<br />'
+        'Ouvrir maintenant : <a href="{page}">Page du compte</a>',
+    ),
+    "it": (
+        'Per controllare o modificare le impostazioni del livello di privacy del tuo account, vai al tuo profilo in <a href="http://www.pokemon.it.">http://www.pokemon.it.</a>',
+        'Le impostazioni della privacy si gestiscono nella pagina del tuo account Dream World. Puoi cambiarle lì in qualsiasi momento.<br />'
+        'Aprila ora: <a href="{page}">Pagina dell\'account</a>',
+    ),
+}
+
+
+def _privacy_dialog_subs(lang: str) -> tuple[Substitution, ...]:
+    """Point the Privacy Settings dialog of the profile page at the account page."""
+    if not ACCOUNT_PAGE or lang not in _PRIVACY_DIALOG_TEXT:
+        return ()
+    old, new = _PRIVACY_DIALOG_TEXT[lang]
+    return (Substitution(old.encode(), new.format(page=html.escape(ACCOUNT_PAGE, quote=True)).encode()),)
 
 
 @cache
@@ -239,6 +283,7 @@ def _file_subs(lang: str) -> dict[str, tuple[Substitution, ...]]:
                 b"if (data.rom_id == 22 || data.rom_id == 23) {",
             ),
         ),
+        "index.html": _privacy_dialog_subs(lang),
     }
 
 # The start page asks for a password and looks like the 2012 original, so a popup says whose it is until it is closed once
