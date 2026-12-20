@@ -30,6 +30,46 @@ _VOLUME_SLIDER_PATCHES = Substitution(
     )
 
 
+# The Dream Island's home button asks this popup first (utils/patching/return_home.py). The page calls it from
+# the SWF; true means "popup is up, stay for now", and "Yes" tells the SWF to go home. Escape means No.
+_RETURN_HOME_POPUP = """
+window.dsdAskReturnHome = function () {
+  var d = document.getElementById('dsd-home');
+  if (!d) {
+    var css = document.createElement('style');
+    css.textContent = '#dsd-home{box-sizing:border-box;width:min(360px,calc(100% - 2em));margin:auto;padding:6px;'
+      + 'border:3px solid #6b4a2b;border-radius:14px;background:#c9a978;color:#4a3220;text-align:center;'
+      + 'font:700 16px/1.5 Verdana,Arial,sans-serif;box-shadow:0 8px 24px rgba(40,25,10,.45)}'
+      + '#dsd-home::backdrop{background:rgba(40,28,16,.55)}'
+      + '#dsd-home form{margin:0;padding:22px 16px 18px;border-radius:8px;background:#f6edd5}'
+      + '#dsd-home p{margin:0 0 20px}'
+      + '#dsd-home button{min-width:112px;margin:0 7px;padding:8px 14px;border:2px solid #6b4a2b;border-radius:20px;'
+      + 'background:#fffaf0;color:#4a3220;font:inherit;cursor:pointer}'
+      + '#dsd-home button[value=yes]{background:#8a5f35;color:#fffaf0}'
+      + '#dsd-home button:hover{filter:brightness(1.1)}'
+      + '#dsd-home button:focus-visible{outline:3px solid #2f6fb0;outline-offset:2px}';
+    document.head.appendChild(css);
+    d = document.createElement('dialog');
+    d.id = 'dsd-home';
+    d.setAttribute('aria-labelledby', 'dsd-home-q');
+    d.innerHTML = '<form method="dialog"><p id="dsd-home-q">Do you really wish to return home?</p>'
+      + '<button value="yes">Yes</button><button value="no" autofocus>No</button></form>';
+    d.addEventListener('close', function () {
+      var game = document.getElementById('flashcontent');
+      if (d.returnValue === 'yes' && game && game.dsdReturnHome) game.dsdReturnHome(true);
+    });
+    document.body.appendChild(d);
+  }
+  if (!d.showModal) return false;
+  d.returnValue = 'no';
+  if (!d.open) d.showModal();
+  return true;
+};
+"""
+_GAME_ATTRIBUTES = b'var attributes = { id:"flashcontent" };'
+_RETURN_HOME_PATCH = Substitution(_GAME_ATTRIBUTES, _GAME_ATTRIBUTES + _RETURN_HOME_POPUP.encode())
+
+
 @cache
 def _file_subs(lang: str) -> dict[str, tuple[Substitution, ...]]:
     """File name -> substitutions for that file, for a site language."""
@@ -83,8 +123,9 @@ def _file_subs(lang: str) -> dict[str, tuple[Substitution, ...]]:
                 b"  $('input[name=pgl_name]').val(this.data.username).prop('readonly', true);\n",
             ),
         ),
-        "swfembed2.js": (_swf_embed_patch(lang), _VOLUME_SLIDER_PATCHES),
-        "swfembed3.js": (_swf_embed_patch(lang), _VOLUME_SLIDER_PATCHES),
+        "swfembed.js": (_RETURN_HOME_PATCH,),
+        "swfembed2.js": (_swf_embed_patch(lang), _VOLUME_SLIDER_PATCHES, _RETURN_HOME_PATCH),
+        "swfembed3.js": (_swf_embed_patch(lang), _VOLUME_SLIDER_PATCHES, _RETURN_HOME_PATCH),
         "top.js": (
             # For now we force JA/KO to use the same login flow as the EU languages.
             Substitution(

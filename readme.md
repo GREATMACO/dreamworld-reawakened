@@ -81,6 +81,10 @@ Modified 2026-12-17: sparkles and rustling objects on the Dream Island can be cl
 transparent corners of other pictures, which Ruffle wrongly counts as clicked (`utils/patching/swf_patches.py`,
 `patches/pdw_island.patched.swf`).
 
+Modified 2026-12-20: the Dream Island's home button asks "Do you really wish to return home?" first; the island SWF is
+patched on the bytecode for it (`utils/patching/return_home.py`, `utils/patching/substitutions.py`,
+`patches/pdw_island.patched.swf`).
+
 # Things that are not working
 
 - Sending Dream Pal requests
