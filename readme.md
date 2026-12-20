@@ -85,6 +85,9 @@ Modified 2026-12-20: the Dream Island's home button asks "Do you really wish to 
 patched on the bytecode for it (`utils/patching/return_home.py`, `utils/patching/substitutions.py`,
 `patches/pdw_island.patched.swf`).
 
+Modified 2026-12-20: a mini game's music now stops when the game closes (`utils/patching/minigame_music.py`,
+`patches/pdw_island.patched.swf`).
+
 # Things that are not working
 
 - Sending Dream Pal requests

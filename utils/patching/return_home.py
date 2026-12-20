@@ -13,6 +13,7 @@ ExternalInterface) the button works as before.
 """
 import struct
 import zlib
+from collections.abc import Callable
 
 _DO_ABC = 82
 _MARKER = b"dsdAskReturnHome"
@@ -57,10 +58,11 @@ def _u30(value: int) -> bytes:
 
 def _skip_traits(r: _Reader) -> list[tuple[int, int]]:
     """Skip a traits list, returning (name multiname, method index) of its methods."""
-    methods = []
+    traits = []
     for _ in range(r.u30()):
         name, kind = r.u30(), r.u8()
         r.u30()  # slot or disp id
+        method = None
         if kind & 0x0F in (0, 6):  # slot, const
             r.u30()
             if r.u30():
@@ -68,10 +70,11 @@ def _skip_traits(r: _Reader) -> list[tuple[int, int]]:
         elif kind & 0x0F == 4:  # class
             r.u30()
         else:  # method, getter, setter, function
-            methods.append((name, r.u30()))
+            method = r.u30()
+        traits.append((name, method))
         if kind & 0x40:  # metadata
             r.skip(r.u30())
-    return methods
+    return traits
 
 
 class _Abc:
@@ -132,21 +135,28 @@ class _Abc:
             r.skip(2 * r.u30())
 
         self.methods: dict[tuple[str, str], tuple[int, int]] = {}  # (class, name) -> (name multiname, method)
+        self.traits: dict[tuple[str, str], int] = {}  # (class, name) -> name multiname, static ones too
+        self.classes: dict[str, int] = {}
         classes = []
         class_count = r.u30()
         for _ in range(class_count):
-            name = self.name(r.u30())
+            class_name = r.u30()
+            name = self.name(class_name)
+            self.classes[name] = class_name
             r.u30()
             if r.u8() & 0x08:
                 r.u30()
             r.skip(r.u30())  # interfaces
             r.u30()  # iinit
             for multiname, method in _skip_traits(r):
-                self.methods[name, self.name(multiname)] = (multiname, method)
+                self.traits[name, self.name(multiname)] = multiname
+                if method is not None:
+                    self.methods[name, self.name(multiname)] = (multiname, method)
             classes.append(name)
-        for _ in classes:
+        for name in classes:
             r.u30()
-            _skip_traits(r)
+            for multiname, _method in _skip_traits(r):
+                self.traits[name, self.name(multiname)] = multiname
         for _ in range(r.u30()):  # scripts
             r.u30()
             _skip_traits(r)
@@ -267,12 +277,10 @@ def _end_of_u30(data: bytes, pos: int) -> int:
     return r.pos
 
 
-def add_return_home_check(swf: bytes) -> bytes:
-    """Return the island SWF with the popup check in main.homeClickHandler."""
+def rewrite_abc(swf: bytes, patch: Callable[[bytes], bytes | None]) -> bytes:
+    """Return the SWF with `patch` applied to the one ABC block it doesn't return None for."""
     signature, version = swf[:3], swf[3:4]
     body = zlib.decompress(swf[8:]) if signature == b"CWS" else swf[8:]
-    if _MARKER in body:
-        return swf
 
     pos = (5 + 4 * (body[0] >> 3) + 7) // 8 + 4  # frame rect, rate, count
     out = [body[:pos]]
@@ -286,7 +294,7 @@ def add_return_home_check(swf: bytes) -> bytes:
         pos = start + size
         if code == _DO_ABC:
             abc_start = payload.index(0, 4) + 1  # flags, name
-            patched = _patch_abc(payload[abc_start:])
+            patched = patch(payload[abc_start:])
             if patched is not None:
                 payload = payload[:abc_start] + patched
                 tag = struct.pack("<HI", _DO_ABC << 6 | 0x3F, len(payload)) + payload
@@ -294,7 +302,13 @@ def add_return_home_check(swf: bytes) -> bytes:
         out.append(tag)
 
     if found != 1:
-        raise ValueError(f"expected one main.homeClickHandler, found {found}")
+        raise ValueError(f"expected one ABC block to patch, found {found}")
     body = b"".join(out)
     packed = zlib.compress(body, 9) if signature == b"CWS" else body
     return signature + version + struct.pack("<I", len(body) + 8) + packed
+
+
+def add_return_home_check(swf: bytes) -> bytes:
+    """Return the island SWF with the popup check in main.homeClickHandler."""
+    body = zlib.decompress(swf[8:]) if swf[:3] == b"CWS" else swf[8:]
+    return swf if _MARKER in body else rewrite_abc(swf, _patch_abc)
