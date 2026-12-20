@@ -2,7 +2,7 @@
 import hashlib
 import logging
 from collections.abc import Sequence
-from random import choices, randint, sample
+from random import choice, choices, randint, sample
 from typing import TypeVar
 
 from flask import session
@@ -26,6 +26,7 @@ _DREAMLAND = load_json_data("dream_islands")
 _UNLOCKS: dict[str, dict[str, dict[str, int]]] = _DREAMLAND["unlocks"]
 _SLOTS = {int(object_id): slot for object_id, slot in _DREAMLAND["objects"].items()}
 _CONTENTS = {c["object_pokemon_id"]: c for slot in _SLOTS.values() for c in slot["contents"]}
+_GENDERLESS_SEX_ID = 9  # sex_id of genderless rows in dream_islands.json; pokemon.json gender_ratio says [2]
 
 OBJECTS_PER_VISIT = 17
 B2W2_AREA_OFFSET = 100  # B2W2 use areas 103-109
@@ -115,9 +116,31 @@ def _pick_area(player: Member, game_key: str) -> str:
     return _weighted_choice(areas, [weights[area_id] for area_id in areas])
 
 
+def _pick_content(slot: dict) -> dict:
+    """Pick a slot's content so a Pokémon's gender follows its species' real gender ratio.
+
+    dream_islands.json has one row per gender of a form, and their weights are not the species'
+    ratio. So pick the form first (its weight is the sum over its gender rows, which keeps how often
+    a species appears), then roll the gender from pokemon.json's gender_ratio (a list of sex codes
+    0 male, 1 female, 2 genderless, picked uniformly like the GTS does). If the form has no row
+    for the rolled gender, the row it has is used.
+    """
+    forms: dict[tuple, list[dict]] = {}
+    for content in slot["contents"]:  # an item has no pokemon_no, so it is its own "form"
+        key = (content["pokemon_no"], content["form_no"]) if "pokemon_no" in content else content["object_pokemon_id"]
+        forms.setdefault(key, []).append(content)
+    rows = _weighted_choice(list(forms.values()), [sum(c["weight"] for c in r) for r in forms.values()])
+    if len(rows) == 1 or "pokemon_no" not in rows[0]:
+        return _weighted_choice(rows, [c["weight"] for c in rows])
+    sex = choice(pokemon.info(rows[0]["pokemon_no"], rows[0]["form_no"])["gender_ratio"])
+    sex_id = _GENDERLESS_SEX_ID if sex == 2 else sex
+    matching = [c for c in rows if c["sex_id"] == sex_id] or rows
+    return _weighted_choice(matching, [c["weight"] for c in matching])
+
+
 def _object_entry(object_id: int, slot: dict, world_id: int) -> dict:
     """Build an encounter object, which is either a Pokémon with a mini-game or an item."""
-    content = _weighted_choice(slot["contents"], [c["weight"] for c in slot["contents"]])
+    content = _pick_content(slot)
     entry = {
         "object_id":         object_id,
         "otoken":            save_data.generate_otoken(world_id),
