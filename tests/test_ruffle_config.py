@@ -16,7 +16,7 @@ def test_ruffle_settings_can_be_tried_with_url_switches() -> None:
         assert part in new
 
 
-def test_page_can_reload_after_n_closed_games() -> None:
+def test_page_reloads_after_saved_games_inside_the_play_window() -> None:
     new = _new_pgl_js()
-    for part in (b"window.dsdGameClosed", b"rl=", b"dw_games", b"location.reload()"):
+    for part in (b"window.dsdGameSaved", b"rl=", b": 3;", b"pgl.top.init", b"nextstart_remaintime", b"location.reload()"):
         assert part in new

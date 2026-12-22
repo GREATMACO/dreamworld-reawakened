@@ -42,5 +42,6 @@ def test_patching_twice_changes_nothing() -> None:
     assert zlib.decompress(stop_minigame_music(swf)[8:]) == zlib.decompress(swf[8:])
 
 
-def test_closing_a_game_tells_the_page() -> None:
-    assert b"dsdGameClosed" in zlib.decompress(ISLAND.read_bytes()[8:])
+def test_a_saved_game_result_tells_the_page() -> None:
+    body = zlib.decompress(ISLAND.read_bytes()[8:])
+    assert b"dsdGameSaved" in body and b"dsdGameClosed" not in body

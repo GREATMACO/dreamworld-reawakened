@@ -133,23 +133,58 @@ window.RufflePlayer = window.RufflePlayer || {};
   }
   window.RufflePlayer.config = $.extend({}, window.RufflePlayer.config, config);
   // Ruffle never frees a closed mini game, so the island slows down with every game played
-  // (ruffle-rs/ruffle#24864, #24918). ?rl=N reloads the page after N closed games (off by default).
-  var reloadAfter = 0;
-  var wanted = (location.search.match(/[?&]rl=(\\w+)/) || [])[1];
+  // (ruffle-rs/ruffle#24864, #24918). The page reloads after 3 saved games; ?rl=N changes N,
+  // ?rl=0 turns it off, ?rl=reset goes back to 3. The SWF calls dsdGameSaved only after the server
+  // has answered the save.
+  var valid = /^(1?\\d|20)$/;
+  var asked = (location.search.match(/[?&]rl=(\\w+)/) || [])[1];
   try {
-    if (wanted === 'reset') { store.removeItem('dw_rl'); wanted = null; }
-    else if (/^([1-9]|1\\d|20)$/.test(wanted || '')) { store.setItem('dw_rl', wanted); }
-    else { wanted = store.getItem('dw_rl'); }
+    if (asked === 'reset') { store.removeItem('dw_rl'); asked = null; }
+    else if (valid.test(asked || '')) { store.setItem('dw_rl', asked); }
+    else { asked = store.getItem('dw_rl'); }
   } catch (e) {}
-  if (/^([1-9]|1\\d|20)$/.test(wanted || '')) { reloadAfter = parseInt(wanted, 10); }
-  window.dsdGameClosed = function() {
-    var played = 1;
-    try { played = (parseInt(window.sessionStorage.getItem('dw_games'), 10) || 0) + 1; } catch (e) {}
-    if (reloadAfter && played >= reloadAfter) {
-      played = 0;
-      window.setTimeout(function() { location.reload(); }, 2000);
-    }
-    try { window.sessionStorage.setItem('dw_games', played); } catch (e) {}
+  var reloadAfter = valid.test(asked || '') ? parseInt(asked, 10) : 3;
+  var played = 0, pending = false;
+  // the notice covers the game, so nothing new can be started while the page is about to reload
+  var announceReload = function() {
+    var cover = document.createElement('div');
+    cover.setAttribute('role', 'alertdialog');
+    cover.setAttribute('aria-label', 'Page reload');
+    cover.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;z-index:99998';
+    var bar = document.createElement('div');
+    bar.style.cssText = 'background:#222;color:#fff;font:15px/1.4 sans-serif;padding:10px;text-align:center';
+    var text = document.createElement('span');
+    var now = document.createElement('button');
+    now.type = 'button';
+    now.appendChild(document.createTextNode('Reload now'));
+    now.style.cssText = 'margin-left:12px;padding:4px 12px;font:inherit;cursor:pointer';
+    now.onclick = function() { location.reload(); };
+    bar.appendChild(text);
+    bar.appendChild(now);
+    cover.appendChild(bar);
+    document.body.appendChild(cover);
+    now.focus();
+    var left = 10;
+    var tick = function() {
+      if (left <= 0) { location.reload(); return; }
+      text.textContent = 'Progress saved. The page reloads in ' + left + ' seconds to keep games fast.';
+      left--;
+      window.setTimeout(tick, 1000);
+    };
+    tick();
+  };
+  window.dsdGameSaved = function() {
+    played++;
+    if (!reloadAfter || played < reloadAfter || pending) { return; }
+    pending = true;
+    // after the 1 hour play window a reload would lock the player out for the rest of the 20 hours
+    $.ajax({ url: '/api/?p=pgl.top.init', dataType: 'json', cache: false,
+      success: function(data) {
+        var remains = data && data.member ? Number(data.member.nextstart_remaintime) : NaN;
+        if (remains <= 0 || remains > 19 * 3600 + 300) { announceReload(); } else { pending = false; }
+      },
+      error: function() { pending = false; }
+    });
   };
   if (/[?&]fps=1/.test(location.search)) {
     var box = document.createElement('div');
@@ -159,7 +194,7 @@ window.RufflePlayer = window.RufflePlayer || {};
       frames++;
       var now = Date.now();
       if (now - last >= 1000) {
-        box.textContent = Math.round(frames * 1000 / (now - last)) + ' fps | q=' + config.quality + ' r=' + (config.preferredRenderer || 'auto') + ' dpr=' + window.devicePixelRatio + ' games=' + (window.sessionStorage.getItem('dw_games') || 0) + '/' + (reloadAfter || 'off');
+        box.textContent = Math.round(frames * 1000 / (now - last)) + ' fps | q=' + config.quality + ' r=' + (config.preferredRenderer || 'auto') + ' dpr=' + window.devicePixelRatio + ' games=' + played + '/' + (reloadAfter || 'off');
         frames = 0; last = now;
       }
       window.requestAnimationFrame(tick);
