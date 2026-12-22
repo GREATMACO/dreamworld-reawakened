@@ -11,6 +11,6 @@ patches/*
 json_data/mail_strings_ja.json
 utils/build_catalog.py
 utils/build_dreamland.py
-tests/
 json_data/promotions.json
-scripts/
+.venv/
+.pytest_cache/

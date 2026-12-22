@@ -1,5 +1,7 @@
 # Pokemon Dream World - Reawakened
 
+This is the Dual Screen Duels fork of [minibug1021/dreamworld-reawakened](https://github.com/minibug1021/dreamworld-reawakened). The changes are listed under Modifications. Claude helps with the code.
+
 ## Tutorial
 
 Both servers are run with [uv](https://docs.astral.sh/uv/), which also downloads a suitable version of Python if you don't have one.
@@ -65,28 +67,32 @@ Be mindful that Ruffle is not perfect and will still have issues. Please report 
 
 # Modifications
 
-Modified from upstream commit 832752b (2026-12-14): befriended Pokémon are stored and can be wished for
-at the Tree of Dreams, and the Friend Board shows and sends them (`utils/befriend.py`,
-`api/pdw_dreamland.py`, `api/pdw_home.py`). Modified 2026-12-15: a POST body can no longer select the login and
-Game Sync ID linking calls (`api/server.py`), and no test accounts with a known password are created
-(`utils/account_manager.py`). Modified 2026-12-17: names for the Black and White Kyurem C-Gear skins
-(`json_data/customize.json`), and minigame 11 (serving drinks), which hangs while loading in Ruffle, is replaced
-by minigame 9 (`json_data/dream_islands.json`). Also 2026-12-17: `pgl.top.login` accepts a one-time token from the
-`login_tokens` table, and a session ends when the password changes or its Game Sync ID moves to another account
-(`api/pgl_top.py`, `api/server.py`, `utils/account_manager.py`, `utils/auth.py`), and `DW_ACCOUNT_PAGE` replaces the site's dialog for linking a
-Game Sync ID with another page (`config.py`, `utils/patching/substitutions.py`); with it set, the site also refuses password logins,
-linking calls and its own sign-up, and its session cookie is Secure and SameSite=Lax (`api/server.py`, `api/signup.py`). Same license as upstream (AGPL, see LICENSE).
+Changed from upstream commit 832752b. Same license as upstream (AGPL, see LICENSE).
 
-Modified 2026-12-17: sparkles and rustling objects on the Dream Island can be clicked behind light beams and the
-transparent corners of other pictures, which Ruffle wrongly counts as clicked (`utils/patching/swf_patches.py`,
-`patches/pdw_island.patched.swf`).
+2026-12-14
+- Befriended Pokémon are stored and can be wished for at the Tree of Dreams. The Friend Board shows and sends them (`utils/befriend.py`, `api/pdw_dreamland.py`, `api/pdw_home.py`).
 
-Modified 2026-12-20: the Dream Island's home button asks "Do you really wish to return home?" first; the island SWF is
-patched on the bytecode for it (`utils/patching/return_home.py`, `utils/patching/substitutions.py`,
-`patches/pdw_island.patched.swf`).
+2026-12-15
+- A POST body can no longer select the login and Game Sync ID linking calls (`api/server.py`).
+- No test accounts with a known password are created (`utils/account_manager.py`).
 
-Modified 2026-12-20: a mini game's music now stops when the game closes (`utils/patching/minigame_music.py`,
-`patches/pdw_island.patched.swf`).
+2026-12-17
+- Names for the Black and White Kyurem C-Gear skins (`json_data/customize.json`).
+- Minigame 11 (serving drinks) hangs while loading in Ruffle, so minigame 9 replaces it (`json_data/dream_islands.json`).
+- `pgl.top.login` accepts a one time token from the `login_tokens` table (`api/pgl_top.py`, `utils/auth.py`).
+- A session ends when the password changes or its Game Sync ID moves to another account (`api/server.py`, `utils/account_manager.py`).
+- `DW_ACCOUNT_PAGE` replaces the site's dialog for linking a Game Sync ID with another page (`config.py`, `utils/patching/substitutions.py`). When it is set, the site also refuses password logins, linking calls and its own sign up, and the session cookie is Secure and SameSite=Lax (`api/server.py`, `api/signup.py`).
+- Sparkles and rustling objects on the Dream Island can be clicked behind light beams and the transparent corners of other pictures, which Ruffle wrongly counts as clicked (`utils/patching/swf_patches.py`, `patches/pdw_island.patched.swf`).
+
+2026-12-20
+- The island's home button asks "Do you really wish to return home?" first. The island SWF is patched on the bytecode for it (`utils/patching/return_home.py`, `utils/patching/substitutions.py`, `patches/pdw_island.patched.swf`).
+- A mini game's music stops when the game closes (`utils/patching/minigame_music.py`, `patches/pdw_island.patched.swf`).
+
+# Tests
+
+```
+uv run pytest
+```
 
 # Things that are not working
 
