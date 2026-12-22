@@ -78,7 +78,7 @@ Changed from upstream commit 832752b. Same license as upstream (AGPL, see LICENS
 
 2026-12-17
 - Names for the Black and White Kyurem C-Gear skins (`json_data/customize.json`).
-- Minigame 11 (serving drinks) hangs while loading in Ruffle, so minigame 9 replaces it (`json_data/dream_islands.json`).
+- Minigame 11 (serving drinks) hangs while loading in Ruffle, so its slots are spread over several other minigames (`json_data/dream_islands.json`).
 - `pgl.top.login` accepts a one time token from the `login_tokens` table (`api/pgl_top.py`, `utils/auth.py`).
 - A session ends when the password changes or its Game Sync ID moves to another account (`api/server.py`, `utils/account_manager.py`).
 - `DW_ACCOUNT_PAGE` replaces the site's dialog for linking a Game Sync ID with another page (`config.py`, `utils/patching/substitutions.py`). When it is set, the site also refuses password logins, linking calls and its own sign up, and the session cookie is Secure and SameSite=Lax (`api/server.py`, `api/signup.py`).

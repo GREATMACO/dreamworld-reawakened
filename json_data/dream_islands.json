@@ -8698,7 +8698,7 @@
   "954": {
    "area": 103,
    "object_category": 10,
-   "minigame_id": 9,
+   "minigame_id": 8,
    "min_points": 0,
    "contents": [
     {
@@ -9105,7 +9105,7 @@
   "961": {
    "area": 103,
    "object_category": 0,
-   "minigame_id": 9,
+   "minigame_id": 10,
    "min_points": 0,
    "contents": [
     {
@@ -9139,7 +9139,7 @@
   "962": {
    "area": 103,
    "object_category": 40,
-   "minigame_id": 9,
+   "minigame_id": 3,
    "min_points": 0,
    "contents": [
     {
@@ -9708,7 +9708,7 @@
   "973": {
    "area": 103,
    "object_category": 40,
-   "minigame_id": 9,
+   "minigame_id": 10,
    "min_points": 10000,
    "contents": [
     {
@@ -10380,7 +10380,7 @@
   "992": {
    "area": 104,
    "object_category": 0,
-   "minigame_id": 9,
+   "minigame_id": 2,
    "min_points": 0,
    "contents": [
     {
@@ -10440,7 +10440,7 @@
   "993": {
    "area": 104,
    "object_category": 0,
-   "minigame_id": 9,
+   "minigame_id": 8,
    "min_points": 0,
    "contents": [
     {
@@ -10594,7 +10594,7 @@
   "996": {
    "area": 104,
    "object_category": 0,
-   "minigame_id": 9,
+   "minigame_id": 7,
    "min_points": 0,
    "contents": [
     {
@@ -10808,7 +10808,7 @@
   "1000": {
    "area": 104,
    "object_category": 0,
-   "minigame_id": 9,
+   "minigame_id": 2,
    "min_points": 5000,
    "contents": [
     {
@@ -12150,7 +12150,7 @@
   "1117": {
    "area": 104,
    "object_category": 0,
-   "minigame_id": 9,
+   "minigame_id": 10,
    "min_points": 0,
    "contents": [
     {
@@ -14165,7 +14165,7 @@
   "1197": {
    "area": 108,
    "object_category": 0,
-   "minigame_id": 9,
+   "minigame_id": 8,
    "min_points": 0,
    "contents": [
     {
@@ -14481,7 +14481,7 @@
   "1204": {
    "area": 108,
    "object_category": 0,
-   "minigame_id": 9,
+   "minigame_id": 7,
    "min_points": 10000,
    "contents": [
     {
@@ -15525,7 +15525,7 @@
   "1228": {
    "area": 109,
    "object_category": 0,
-   "minigame_id": 9,
+   "minigame_id": 8,
    "min_points": 5000,
    "contents": [
     {
@@ -16278,7 +16278,7 @@
   "1488": {
    "area": 109,
    "object_category": 0,
-   "minigame_id": 9,
+   "minigame_id": 2,
    "min_points": 0,
    "contents": [
     {

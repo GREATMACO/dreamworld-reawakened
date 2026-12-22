@@ -2,6 +2,8 @@
 import time
 from random import randint
 
+from flask import session
+
 from api import pgl_top
 from api.pdw_dreamland import befriended_entry
 from api.routes import Query, endpoint, query_id, query_int
@@ -16,6 +18,7 @@ from utils.models import Member, SleepingPokemon
 
 DAILY_BONUS_POINTS = 50
 _SENT_STATUS = 2  # status_type of the Friend Board's "already sent" tab (1: not sent yet)
+_KEEP_SESSION = "dsd_keep"  # session key: befriend.dream_id() of the session our own reload must not reset
 
 
 @endpoint("pdw.home.board_pokemon_list")
@@ -221,6 +224,13 @@ def pdw_end(_query: Query) -> dict:
     return {}
 
 
+@endpoint("pdw.home.dsd_keep", methods=("POST",))
+def dsd_keep(_query: Query) -> dict:
+    """Called by the page just before its own reload (utils/patching/substitutions.py)."""
+    session[_KEEP_SESSION] = befriend.dream_id()
+    return {}
+
+
 @endpoint("pdw.home.pdw_start", methods=("POST",))
 def pdw_start(_query: Query) -> dict:
     """Start a Dream World session.
@@ -240,8 +250,10 @@ def pdw_start(_query: Query) -> dict:
     if state != "reenter":  # entering again inside the 1 hour window must not restart the clock
         save_data.record_session_start(timestamp)
     pokemon_name = text.lookup_str("pokemon", member["pokemon_no"], game_language(member.get("langcode")))
-    update: Member = {"pokemon_name": pokemon_name, "point": 0,
-                      "dreamland_visits_left": randint(*DREAMLAND_VISITS_PER_SESSION)}
+    update: Member = {"pokemon_name": pokemon_name}
+    keep = session.pop(_KEEP_SESSION, None) == befriend.dream_id() and state == "reenter"
+    if not keep:
+        update.update(point=0, dreamland_visits_left=randint(*DREAMLAND_VISITS_PER_SESSION))
     if member.get("first_flag") == 0:
         update["first_flag"] = 1
     save_data.update_member(update)
