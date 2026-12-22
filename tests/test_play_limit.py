@@ -100,3 +100,32 @@ def test_timecheck_passes_inside_the_hour_and_fails_after_it() -> None:
     assert timecheck(Player(None)) == 200
     assert timecheck(Player(SECONDS_PER_HOUR + 60)) != 200
     assert timecheck(Player(WAIT + 60)) == 200
+
+
+def _keep(player: Player) -> int:
+    return player.client.post("/api/", data=urlencode({"p": "pdw.home.dsd_keep"}),
+                              content_type="application/x-www-form-urlencoded").status_code
+
+
+def _progress(player: Player) -> tuple:
+    member = save_data.read_member(player.gscd)
+    return member.get("point"), member.get("dreamland_visits_left")
+
+
+def test_our_reload_keeps_points_and_visits_left() -> None:
+    player = Player(10 * 60)
+    save_data.update_member({"point": 60, "dreamland_visits_left": 3}, player.gscd)
+    assert _keep(player) == 200
+    assert player.start() == 200
+    assert _progress(player) == (60, 3)
+    assert player.start() == 200  # once only: any later start resets as before
+    assert _progress(player)[0] == 0
+
+
+def test_keep_does_not_carry_into_a_new_session() -> None:
+    player = Player(WAIT + 60)
+    save_data.update_member({"point": 60, "dreamland_visits_left": 0}, player.gscd)
+    assert _keep(player) == 200
+    assert player.start() == 200
+    point, visits = _progress(player)
+    assert point == 0 and visits >= 10

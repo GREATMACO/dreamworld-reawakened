@@ -57,7 +57,9 @@ window.dsdAskReturnHome = function () {
       + '<button value="yes">Yes</button><button value="no" autofocus>No</button></form>';
     d.addEventListener('close', function () {
       var game = document.getElementById('flashcontent');
-      if (d.returnValue === 'yes' && game && game.dsdReturnHome) game.dsdReturnHome(true);
+      if (d.returnValue !== 'yes' || !game || !game.dsdReturnHome) return;
+      var goHome = function () { game.dsdReturnHome(true); };
+      if (window.dsdGoHome) window.dsdGoHome(goHome); else goHome();
     });
     document.body.appendChild(d);
   }
@@ -133,9 +135,9 @@ window.RufflePlayer = window.RufflePlayer || {};
   }
   window.RufflePlayer.config = $.extend({}, window.RufflePlayer.config, config);
   // Ruffle never frees a closed mini game, so the island slows down with every game played
-  // (ruffle-rs/ruffle#24864, #24918). The page reloads after 3 saved games; ?rl=N changes N,
-  // ?rl=0 turns it off, ?rl=reset goes back to 3. The SWF calls dsdGameSaved only after the server
-  // has answered the save.
+  // (ruffle-rs/ruffle#24864, #24918). Only a reload frees them. After 3 saved games the page reloads the
+  // next time the player confirms "return home", so no adventure is cut off; ?rl=N changes N, ?rl=0 turns
+  // it off, ?rl=reset goes back to 3. The SWF calls dsdGameSaved only after the server answered the save.
   var valid = /^(1?\\d|20)$/;
   var asked = (location.search.match(/[?&]rl=(\\w+)/) || [])[1];
   try {
@@ -144,46 +146,26 @@ window.RufflePlayer = window.RufflePlayer || {};
     else { asked = store.getItem('dw_rl'); }
   } catch (e) {}
   var reloadAfter = valid.test(asked || '') ? parseInt(asked, 10) : 3;
-  var played = 0, pending = false;
-  // the notice covers the game, so nothing new can be started while the page is about to reload
-  var announceReload = function() {
-    var cover = document.createElement('div');
-    cover.setAttribute('role', 'alertdialog');
-    cover.setAttribute('aria-label', 'Page reload');
-    cover.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;z-index:99998';
-    var bar = document.createElement('div');
-    bar.style.cssText = 'background:#222;color:#fff;font:15px/1.4 sans-serif;padding:10px;text-align:center';
-    var text = document.createElement('span');
-    var now = document.createElement('button');
-    now.type = 'button';
-    now.appendChild(document.createTextNode('Reload now'));
-    now.style.cssText = 'margin-left:12px;padding:4px 12px;font:inherit;cursor:pointer';
-    now.onclick = function() { location.reload(); };
-    bar.appendChild(text);
-    bar.appendChild(now);
-    cover.appendChild(bar);
-    document.body.appendChild(cover);
-    now.focus();
-    var left = 10;
-    var tick = function() {
-      if (left <= 0) { location.reload(); return; }
-      text.textContent = 'Progress saved. The page reloads in ' + left + ' seconds to keep games fast.';
-      left--;
-      window.setTimeout(tick, 1000);
+  var played = 0;
+  window.dsdGameSaved = function() { played++; };
+  // The home popup calls this on "Yes"; goHome is the island's own way home.
+  window.dsdGoHome = function(goHome) {
+    if (!reloadAfter || played < reloadAfter) { goHome(); return; }
+    played = 0;  // one attempt: if the reload fails, the next "Yes" just goes home
+    var reload = function() {
+      // the site asks "leave this page?" while the game runs (pdw_alert.js); this reload is ours
+      window.onbeforeunload = null;
+      location.reload();
     };
-    tick();
-  };
-  window.dsdGameSaved = function() {
-    played++;
-    if (!reloadAfter || played < reloadAfter || pending) { return; }
-    pending = true;
     // after the 1 hour play window a reload would lock the player out for the rest of the 20 hours
     $.ajax({ url: '/api/?p=pgl.top.init', dataType: 'json', cache: false,
       success: function(data) {
         var remains = data && data.member ? Number(data.member.nextstart_remaintime) : NaN;
-        if (remains <= 0 || remains > 19 * 3600 + 300) { announceReload(); } else { pending = false; }
+        if (!(remains <= 0 || remains > 19 * 3600 + 300)) { goHome(); return; }
+        // without this the next start would re-roll the visits left; reload only if the server took it
+        $.ajax({ type: 'POST', url: '/api/', data: { p: 'pdw.home.dsd_keep' }, success: reload, error: goHome });
       },
-      error: function() { pending = false; }
+      error: goHome
     });
   };
   if (/[?&]fps=1/.test(location.search)) {
