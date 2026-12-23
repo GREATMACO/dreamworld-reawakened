@@ -94,6 +94,9 @@ Changed from upstream commit 832752b. Same license as upstream (AGPL, see LICENS
 uv run pytest
 ```
 
+Modified 2026-12-23: the page now reloads on every "return home" from the Dream Island, because Ruffle keeps
+every unloaded screen in memory (`utils/patching/substitutions.py`).
+
 # Things that are not working
 
 - Sending Dream Pal requests

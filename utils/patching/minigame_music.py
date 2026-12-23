@@ -16,7 +16,7 @@ Reloading the page frees them, but only after the reward is saved. So
 main.gameclearCompleteHandler, which runs once the server has answered game_clear (or
 right away for a game with nothing to save), gets in front:
 
-    ExternalInterface.call("dsdGameSaved");  // the page counts games (see pgl.js)
+    ExternalInterface.call("dsdGameSaved");  // the page no longer counts games, see pgl.js
 
 It does not run when the request fails.
 """
