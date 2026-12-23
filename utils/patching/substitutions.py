@@ -134,10 +134,10 @@ window.RufflePlayer = window.RufflePlayer || {};
     if (asked && choices[name].indexOf(asked) >= 0) { config[keys[name]] = asked; }
   }
   window.RufflePlayer.config = $.extend({}, window.RufflePlayer.config, config);
-  // Ruffle never frees a closed mini game, so the island slows down with every game played
-  // (ruffle-rs/ruffle#24864, #24918). Only a reload frees them. After 3 saved games the page reloads the
-  // next time the player confirms "return home", so no adventure is cut off; ?rl=N changes N, ?rl=0 turns
-  // it off, ?rl=reset goes back to 3. The SWF calls dsdGameSaved only after the server answered the save.
+  // Ruffle never frees a SWF it unloaded (ruffle-rs/ruffle#24864, #24918): every screen change adds memory
+  // and per-frame work, with or without mini games. Only a reload frees it, so the page reloads when the player
+  // confirms "return home" (no adventure is cut off); ?rl=N reloads on every Nth return only, ?rl=0 turns it
+  // off, ?rl=reset goes back to 1.
   var valid = /^(1?\\d|20)$/;
   var asked = (location.search.match(/[?&]rl=(\\w+)/) || [])[1];
   try {
@@ -145,14 +145,13 @@ window.RufflePlayer = window.RufflePlayer || {};
     else if (valid.test(asked || '')) { store.setItem('dw_rl', asked); }
     else { asked = store.getItem('dw_rl'); }
   } catch (e) {}
-  var reloadAfter = valid.test(asked || '') ? parseInt(asked, 10) : 3;
-  var played = 0;
-  window.dsdGameSaved = function() { played++; };
+  var reloadAfter = valid.test(asked || '') ? parseInt(asked, 10) : 1;
+  var returns = 0, tried = false;
   // The home popup calls this on "Yes"; goHome is the island's own way home.
   window.dsdGoHome = function(goHome) {
-    if (!reloadAfter || played < reloadAfter) { goHome(); return; }
-    played = 0;  // one attempt: if the reload fails, the next "Yes" just goes home
+    if (!reloadAfter || tried || ++returns < reloadAfter) { goHome(); return; }
     var reload = function() {
+      tried = true;  // one attempt: if the reload fails, the next "Yes" just goes home
       // the site asks "leave this page?" while the game runs (pdw_alert.js); this reload is ours
       window.onbeforeunload = null;
       location.reload();
@@ -176,7 +175,7 @@ window.RufflePlayer = window.RufflePlayer || {};
       frames++;
       var now = Date.now();
       if (now - last >= 1000) {
-        box.textContent = Math.round(frames * 1000 / (now - last)) + ' fps | q=' + config.quality + ' r=' + (config.preferredRenderer || 'auto') + ' dpr=' + window.devicePixelRatio + ' games=' + played + '/' + (reloadAfter || 'off');
+        box.textContent = Math.round(frames * 1000 / (now - last)) + ' fps | q=' + config.quality + ' r=' + (config.preferredRenderer || 'auto') + ' dpr=' + window.devicePixelRatio + ' reload=' + (reloadAfter || 'off');
         frames = 0; last = now;
       }
       window.requestAnimationFrame(tick);

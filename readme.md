@@ -88,6 +88,9 @@ patched on the bytecode for it (`utils/patching/return_home.py`, `utils/patching
 Modified 2026-12-20: a mini game's music now stops when the game closes (`utils/patching/minigame_music.py`,
 `patches/pdw_island.patched.swf`).
 
+Modified 2026-12-23: the page now reloads on every "return home" from the Dream Island, because Ruffle keeps
+every unloaded screen in memory (`utils/patching/substitutions.py`).
+
 # Things that are not working
 
 - Sending Dream Pal requests
