@@ -69,8 +69,8 @@ def interior_layout_update(query: Query) -> dict:
 def my_interior_insert(query: Query) -> list[dict]:
     """Charge the player for a decor item and give it to them."""
     decor_id = query_int(query, "interior_id", 0)
-    if decor_id not in CATALOG:
-        raise ValueError(f"No decor {decor_id}")
+    if decor_id not in CATALOG or CATALOG[decor_id].catalog_id is None:
+        raise ValueError(f"No decor {decor_id} for sale")
     charge_for_decor(decor_id)
     return [{"my_interior_id": grant_decor(decor_id)}]
 

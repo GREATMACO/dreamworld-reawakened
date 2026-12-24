@@ -302,10 +302,13 @@ class CropManager(_RowsManager):
         self.change(water)
 
     def sow(self, my_croft_id: int, pokeitem_id: int) -> None:
-        """Plants a Berry in a freshly watered plot."""
+        """Plants a Berry in a freshly watered plot. Raise ValueError if something grows there already."""
         def plant(garden: CropData) -> None:
             now = round(time.time())
-            _plot_of(garden, my_croft_id).update({
+            plot = _plot_of(garden, my_croft_id)
+            if "pokeitem_id" in plot:
+                raise ValueError(f"Garden plot {my_croft_id} is taken")
+            plot.update({
                 "pokeitem_id":  pokeitem_id,
                 "dirt_hp":      self.FULL_DIRT_HP,
                 "kinomi_state": 0,
@@ -318,13 +321,14 @@ class CropManager(_RowsManager):
     def harvest(self, my_croft_id: int) -> dict:
         """Empty a plot and return what it gave (the kinomi_harvesting response).
 
-        Raise ValueError if nothing is planted in it.
+        Raise ValueError if nothing is planted in it, or if it isn't ripe.
         """
         def pick(garden: CropData) -> dict:
             plot = _plot_of(garden, my_croft_id)
             if "pokeitem_id" not in plot:
                 raise ValueError(f"Nothing is planted in garden plot {my_croft_id}")
-
+            if plot.get("kinomi_state", 0) < self.GROWTH_STAGES:
+                raise ValueError(f"The Berry in garden plot {my_croft_id} isn't ripe")
             pokeitem_id = plot["pokeitem_id"]
             harvest_data = {
                 "kinomi_id":   to_berry_id(pokeitem_id),

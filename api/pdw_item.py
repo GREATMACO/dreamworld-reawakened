@@ -75,6 +75,8 @@ def parse_delivery_queue(query: Query) -> dict[int, int]:
     for key, value in query.items():
         if key.startswith("item_id") and value:
             item_id, count = value.split("_")
+            if int(count) < 0:  # the chest would gain what the queue "loses"
+                raise ValueError(f"Can't send {count} of item {item_id}")
             queue[int(item_id)] = int(count)
     return queue
 

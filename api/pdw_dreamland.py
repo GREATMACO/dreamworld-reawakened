@@ -158,14 +158,11 @@ def _object_entry(object_id: int, slot: dict, world_id: int) -> dict:
     return entry
 
 
-def _minigame_rank(object_pokemon_id: str, result: str) -> int | None:
+def _minigame_rank(otoken: str, object_pokemon_id: str, result: str) -> int | None:
     """Return the mini-game rank that `result` encodes, or None if it matches none.
 
     pdw_island.swf sends result = md5(str(rank) + otoken + object_pokemon_id).
     """
-    otoken = session.get(_VISIT_TOKENS, {}).get(object_pokemon_id)
-    if otoken is None:
-        return None
     for rank in MOVE_CHANCES:
         if hashlib.md5(f"{rank}{otoken}{object_pokemon_id}".encode()).hexdigest() == result:
             return rank
@@ -290,6 +287,10 @@ def game_clear(query: Query) -> dict:
     if content is None:
         raise ValueError(f"Unknown object_pokemon_id: {query['object_pokemon_id']}")
 
+    otoken = session.get(_VISIT_TOKENS, {}).get(query["object_pokemon_id"])
+    if otoken is None:
+        raise ValueError(f"object_pokemon_id {query['object_pokemon_id']} is not on this island, or was cleared before")
+
     if "pokemon_no" in content:
         pokeitem_id = query_int(query, "pokeitem_id", 0)
         if pokeitem_id:
@@ -297,11 +298,11 @@ def game_clear(query: Query) -> dict:
 
         save_data.award_points(MINIGAME_POINTS)
 
-        rank = _minigame_rank(query["object_pokemon_id"], query.get("result", ""))
+        rank = _minigame_rank(otoken, query["object_pokemon_id"], query.get("result", ""))
         move_id = _special_move(content, rank)
         # only a won minigame (rank 1-5) of an object offered in this dream befriends the Pokémon
         if rank and session.get(_VISIT_DREAM) == befriend.dream_id():
-            befriend.add(content, move_id, session[_VISIT_TOKENS][query["object_pokemon_id"]])
+            befriend.add(content, move_id, otoken)
         reward = {
             "pokemon": {
                 **_pokemon_fields(content),
@@ -328,4 +329,6 @@ def game_clear(query: Query) -> dict:
 
         managers.get_chest().add_item(item_id, 1)
 
+    # each object pays once; the Pokémon or item is gone from the island now
+    session[_VISIT_TOKENS] = {k: v for k, v in session[_VISIT_TOKENS].items() if k != query["object_pokemon_id"]}
     return reward

@@ -35,20 +35,8 @@ def _field_error(field: str, message_id: str, **values: object) -> dict:
 
 @endpoint("pgl.member.profile.friend_list")
 def friend_list(_query: Query) -> dict:
-    """Return a placeholder friend list with the player as their own only friend."""
-    member = save_data.read_member()
-    return {
-        "list": [{
-            "avator_id":          member["avator_id"],
-            "pgl_name":           member["pgl_name"],
-            "member_savedata_id": str(member["member_savedata_id"]),
-            "disable_flag":       str(member["disable_flag"] or 0),
-            "is_ds":              True,
-            "country_code":       areas.country_code(member.get("country_id")),
-            "is_blocked":         "0",
-        }],
-        "cnt": 1,
-    }
+    """Return the player's Game Pal roster. Game Pals (friend codes in the game) don't reach this server."""
+    return {"list": [], "cnt": 0}
 
 
 def _dream_pal_list(status: DreamPalStatus, query: Query, gscd: str | None = None) -> dict:
@@ -317,7 +305,10 @@ def avatar_list(_query: Query) -> dict:
 @endpoint("pgl.member.profile.avator_select", methods=("POST",))
 def avatar_select(query: Query) -> dict:
     """Change the player's avatar."""
-    save_data.update_member({"avator_id": int(query["avator_id"])})
+    avatar_id = int(query["avator_id"])
+    if avatar_id not in AVATAR_IDS:
+        raise ValueError(f"No avatar {avatar_id}")
+    save_data.update_member({"avator_id": avatar_id})
     return {}
 
 

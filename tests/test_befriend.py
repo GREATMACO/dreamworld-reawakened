@@ -42,7 +42,7 @@ class Player:
             return self.client.get("/api/", query_string={"p": name, **params}).get_json(force=True)
         response = self.client.post("/api/", data=urlencode({"p": name, **params}),
                                     content_type="application/x-www-form-urlencoded")
-        return response.get_json(force=True)
+        return response.get_json(force=True, silent=True)  # None: refused with a server error
 
     def offered(self) -> list[dict]:
         """The island's Pokémon objects."""
