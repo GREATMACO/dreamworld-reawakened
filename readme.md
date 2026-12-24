@@ -110,7 +110,7 @@ Wi-Fi Competitions, and the battle and trade tabs of My Page (`api/stubs.py`). M
 
 Modified 2026-12-25: the Dream World no longer shows the loading wheel forever when a call fails. It waits out a server restart, and a browser
 that was logged out elsewhere gets the site's "You are logged out" page (`utils/patching/substitutions.py`, `utils/assets.py`, `api/server.py`).
-On a phone held sideways the game alone fills the screen, because a swipe on it does not scroll (`utils/patching/substitutions.py`).
+A second tab no longer takes the mini game reward from the first (`api/pdw_dreamland.py`). On a phone held sideways the game alone fills the screen, because a swipe on it does not scroll (`utils/patching/substitutions.py`).
 
 # Things that are not working
 

@@ -44,7 +44,8 @@ MOVE_CHANCES = {
     4: (60, 25, 15),
     5: (70, 20, 10),
 }
-_VISIT_TOKENS = "dreamland_otokens"  # session key: {object_pokemon_id: otoken} for this visit
+_VISIT_TOKENS = "dreamland_otokens"  # session key: [{object_pokemon_id: otoken}] of the last visits, newest last
+_KEPT_VISITS = 2  # a second tab must not take the reward from the first; more would not fit into the cookie
 _VISIT_DREAM = "dreamland_dream"  # session key: befriend.dream_id() of this visit
 
 # Tucked-in Pokémon type id -> {area id: share of visits}. A type sends this share of visits to
@@ -170,6 +171,24 @@ def _minigame_rank(otoken: str, object_pokemon_id: str, result: str) -> int | No
     return None
 
 
+def _visits() -> list[dict[str, str]]:
+    """The objects still to be cleared of the last visits."""
+    visits = session.get(_VISIT_TOKENS, [])
+    return [visits] if isinstance(visits, dict) else visits  # a session from before 2026-12-25 holds one visit
+
+
+def _take_token(object_pokemon_id: str, result: str) -> str | None:
+    """Use up the object's otoken: the one `result` was made with, else the newest. None if it was not on the island."""
+    visits = _visits()
+    having = [visit for visit in reversed(visits) if object_pokemon_id in visit]
+    if not having:
+        return None
+    visit = next((v for v in having if _minigame_rank(v[object_pokemon_id], object_pokemon_id, result) is not None), having[0])
+    otoken = visit.pop(object_pokemon_id)
+    session[_VISIT_TOKENS] = visits  # assigned, or Flask does not notice the change
+    return otoken
+
+
 def _special_move(content: dict, rank: int | None) -> int | None:
     """Pick special move A, B, or C by MOVE_CHANCES for the rank.
 
@@ -202,7 +221,6 @@ def top(_query: Query) -> dict:
         area_id = str(int(area_id) + B2W2_AREA_OFFSET)
 
     if not save_data.use_dreamland_visit():
-        session.pop(_VISIT_TOKENS, None)
         return {"dreamland_area_id": int(area_id), "object_list": []}
 
     unlocked = [object_id for object_id in _DREAMLAND["areas"][area_id]
@@ -211,7 +229,8 @@ def top(_query: Query) -> dict:
 
     object_list = [_object_entry(object_id, _SLOTS[object_id], player["world_id"]) for object_id in visit]
     # game_clear needs each object's otoken to read the minigame rank out of `result`
-    session[_VISIT_TOKENS] = {str(o["object_pokemon_id"]): o["otoken"] for o in object_list}
+    earlier = _visits() if session.get(_VISIT_DREAM) == befriend.dream_id() else []
+    session[_VISIT_TOKENS] = [*earlier, {str(o["object_pokemon_id"]): o["otoken"] for o in object_list}][-_KEPT_VISITS:]
     session[_VISIT_DREAM] = befriend.dream_id()
 
     return {
@@ -293,7 +312,7 @@ def game_clear(query: Query) -> dict:
     if content is None:
         raise ValueError(f"Unknown object_pokemon_id: {query['object_pokemon_id']}")
 
-    otoken = session.get(_VISIT_TOKENS, {}).get(query["object_pokemon_id"])
+    otoken = _take_token(query["object_pokemon_id"], query.get("result", ""))  # each object pays once
     if otoken is None:
         raise ValueError(f"object_pokemon_id {query['object_pokemon_id']} is not on this island, or was cleared before")
 
@@ -335,6 +354,4 @@ def game_clear(query: Query) -> dict:
 
         managers.get_chest().add_item(item_id, 1)
 
-    # each object pays once; the Pokémon or item is gone from the island now
-    session[_VISIT_TOKENS] = {k: v for k, v in session[_VISIT_TOKENS].items() if k != query["object_pokemon_id"]}
     return reward
