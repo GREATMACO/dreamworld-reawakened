@@ -405,6 +405,13 @@ def _file_subs(lang: str) -> dict[str, tuple[Substitution, ...]]:
                 b"if (data.rom_id == 22 || data.rom_id == 23) {",
             ),
         ),
+        # /report/ opened the GTS tab, which has no data here; the first name listed is the default tab
+        "report.js": (
+            Substitution(
+                b"validate(path[1], ['gts', 'gbu', 'wifi-competitions', 'global-records'])",
+                b"validate(path[1], ['global-records', 'gts', 'gbu', 'wifi-competitions'])",
+            ),
+        ),
         "index.html": _privacy_dialog_subs(lang),
     }
 

@@ -16,6 +16,8 @@ MESSAGES: dict[str, dict[str, str]] = {
         "bad_login":          "Incorrect username or password.",
         "bad_wish":           "Your wish couldn't be made.",
         "bad_selection":      "Your choice couldn't be saved.",
+        "bad_video":          "Please enter a Battle Video Number with 12 digits.",
+        "too_many_videos":    "You can register up to {count} Battle Video Numbers.",
         "signup_has_errors":  "Please correct the errors below.",
         "missing_field":      "This field is required.",
         "bad_choice":         "Please choose one of the options.",

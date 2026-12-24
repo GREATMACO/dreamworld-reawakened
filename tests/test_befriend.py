@@ -220,7 +220,7 @@ def test_full_board_takes_no_berry(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_wish_of_the_first_version_shows_up_on_the_board() -> None:
     player = Player()
     wished = player.befriend()
-    player.clear(player.offered()[1])
+    player.clear(next(o for o in player.offered() if o["pokemon"]["pokemon_no"] != wished["pokemon_no"]))  # not a twin
     other = player.candidates()[-1]
 
     def first_version(data: dict) -> None:

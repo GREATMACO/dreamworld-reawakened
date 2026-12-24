@@ -303,3 +303,26 @@ def test_the_tree_hides_players_who_hide_their_page(players) -> None:
     ash, _gary = players
     accounts.set_privacy("Gary", "pgl_privacy", "nobody")
     assert "Gary" not in [b["pgl_name"] for b in ash.get("pdw.dreamland.tree_top")["pokemon_list"]]
+
+
+def test_favorite_battle_videos(players) -> None:
+    ash, gary = players
+    add = lambda code: ash.post("pgl.member.profile.video_regist", video_code=code)  # noqa: E731
+    assert add("12-34567-89012") == add("12-34567-89012") == {"video_code": [{"video_code": "12-34567-89012"}]}
+    assert ash.get("pgl.member.profile.my_gbu_profile")["video_code"] == [{"video_code": "12-34567-89012"}]
+    assert gary.get("pgl.member.profile.friend_gbu_profile", friend_member_savedata_id=ash.id)["video_code"] == [
+        {"video_code": "12-34567-89012"}]
+    assert "error" in add("<b>") and "error" in add("12-34567-8901")
+    for n in range(5):
+        assert "error" not in add(f"00-00000-0000{n}")
+    assert "error" in add("00-00000-00009")  # six are the limit
+    left = ash.post("pgl.member.profile.video_delete", video_code="12-34567-89012")["video_code"]
+    assert len(left) == 5 and {"video_code": "12-34567-89012"} not in left
+
+
+def test_the_log_out_button_logs_out(players) -> None:
+    ash, _gary = players
+    assert ash.get("pgl.top.init")["username"] == "Ash"
+    answer = ash.client.get("/?p=logout")
+    assert (answer.status_code, answer.headers["Location"]) == (302, "/")
+    assert ash.get("pgl.top.init") == {}

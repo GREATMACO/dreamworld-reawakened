@@ -1,6 +1,5 @@
 """Pokémon species data (json_data/pokemon.json) and the player's tucked-in Pokémon."""
 from collections import defaultdict
-from random import choice
 from typing import Any, cast
 
 from flask import session
@@ -45,8 +44,3 @@ def shows_shiny(is_shiny: bool) -> bool:
     """
     return is_shiny and accounts.get_shows_shiny(session.get("username"))
 
-
-def get_random_pokemon() -> dict[str, Any]:
-    """Return a random Pokémon's POKEMON_INFO entry, plus its National Dex number as 'pokemon_no'."""
-    key = choice(list(POKEMON_INFO))
-    return {**POKEMON_INFO[key], "pokemon_no": natdex(key)}
