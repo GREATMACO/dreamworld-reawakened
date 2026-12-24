@@ -5,6 +5,8 @@ from api.server import create_app
 from utils.patching import substitutions
 
 client = create_app().test_client()
+with client.session_transaction() as session:
+    session["gscd"] = "EMPTYPAGES"  # pdw.* calls need a login
 
 
 def answer(method: str, name: str) -> object:

@@ -192,6 +192,43 @@ window.RufflePlayer = window.RufflePlayer || {};
 })();
 """
 
+# Some of the Dream World's SWFs ignore a failed call and show the loading wheel forever. Ruffle loads through fetch(), so
+# the page steps in: it repeats a read while the server restarts, and otherwise opens the site's own error pages.
+_CONNECTION_GUARD_JS = b"""\
+(function() {
+  var send = window.fetch, TRIES = 8, PAUSE = 2000;
+  if (!send || !/^\\/pdw\\//.test(location.pathname)) { return; }
+  function leave(page) {
+    window.onbeforeunload = null;  // the site asks "leave this page?" while the game runs
+    location.href = page;
+    return new Promise(function() {});
+  }
+  window.fetch = function(resource, options) {
+    var url = String((resource && resource.url) || resource);
+    var reads = ((options && options.method) || (resource && resource.method) || 'GET').toUpperCase() === 'GET';
+    if (url.indexOf('/api/') < 0) { return send.call(window, resource, options); }
+    var tries = 0;
+    function again() { return new Promise(function(done) { setTimeout(done, PAUSE); }).then(attempt); }
+    function attempt() {
+      tries++;
+      return send.call(window, resource, options).then(function(response) {
+        if (response.headers.get('X-Logged-Out')) { return leave('/error/logout_error/'); }
+        if (response.status >= 502 && response.status <= 504) {
+          return reads && tries < TRIES ? again() : leave('/error.php?code=' + response.status);
+        }
+        // the Treasure Chest has no answer to a server error either
+        if (response.status === 500 && /item_list/.test(decodeURIComponent(url))) { return leave('/error.php?code=500'); }
+        return response;
+      }, function(error) {
+        if (reads && tries < TRIES) { return again(); }
+        throw error;
+      });
+    }
+    return attempt();
+  };
+})();
+"""
+
 # The 2012 site has no sound on phones: it hides the volume slider there and loads mute.swf, which stores volume 0 for
 # good. Ruffle plays sound on phones, so they get the slider too, and a volume that mute.swf stored is forgotten once.
 _PHONE_SOUND_PATCHES = (
@@ -246,7 +283,7 @@ def _file_subs(lang: str) -> dict[str, tuple[Substitution, ...]]:
             # settings on the live site; they are remembered in localStorage (?rq=reset clears).
             Substitution(
                 b"var PGL = function() {\n",
-                _RUFFLE_CONFIG_JS + b"\n"
+                _RUFFLE_CONFIG_JS + b"\n" + _CONNECTION_GUARD_JS + b"\n"
                 b"var PGL = function() {\n",
             ),
             Substitution(

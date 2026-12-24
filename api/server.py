@@ -72,6 +72,11 @@ def rewrite_incoming_path() -> WerkzeugResponse | None:
 # The ?p=<endpoint> API
 # ---------------
 
+def _logged_out(api_name: str | None) -> bool:
+    """Whether a Dream World call comes from a browser that is no longer logged in (logged out in another tab, new password)."""
+    return (api_name or "").startswith("pdw.") and api_name != "pdw.campaign.campaign_list" and not {"username", "gscd"} & session.keys()
+
+
 def _params(data: str) -> Query:
     return {name: values[0] for name, values in parse_qs(data, strict_parsing=True).items()}
 
@@ -88,6 +93,12 @@ def _call_api(method: str, query: Query) -> Response:
     if handler is None:
         current_app.logger.warning("Unknown API: %s %s", method, api_name)
         return Response("{}", status=501, content_type="application/json; charset=utf-8")
+
+    if _logged_out(api_name):
+        # bfp.common.Connection opens /error/logout_error/ for this; the header does it for the SWFs with an older one
+        answer = {"error": {"code": 403, "details": {"is_session_timeout": "1"}}}
+        return Response(json.dumps(answer), content_type="application/json; charset=utf-8",
+                        headers={**NO_CACHE_HEADERS, "X-Logged-Out": "1"})
 
     return Response(json.dumps(handler(query)), content_type="application/json; charset=utf-8", headers=NO_CACHE_HEADERS)
 

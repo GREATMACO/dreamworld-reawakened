@@ -323,7 +323,9 @@ def test_new_tuck_in_forgets_the_candidates_and_old_visit_tokens() -> None:
 
 def test_without_a_login_nothing_is_read_or_written() -> None:
     client = app.test_client()
-    assert client.get("/api/?p=pdw.dreamland.tree_top").get_json(force=True)["encount_list"] == []
+    answer = client.get("/api/?p=pdw.dreamland.tree_top")
+    assert answer.get_json(force=True)["error"]["details"] == {"is_session_timeout": "1"}  # "You are logged out"
+    assert answer.headers["X-Logged-Out"] == "1"
     response = client.post("/api/?p=pdw.dreamland.tree_offer", data="pokeitem_id=149&get_pokemon_id=1",
                            content_type="application/x-www-form-urlencoded")
     assert "error" in response.get_json(force=True)
