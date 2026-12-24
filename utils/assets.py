@@ -1,14 +1,18 @@
 """Serves and patches the mirrored site files in dreamworld_assets/."""
+import logging
 import mimetypes
 import os
 import re
+from functools import lru_cache
 from pathlib import Path
 
 from flask import Response, current_app, request
 
 from config import ROOT_DIR, SUPPORTED_LANGUAGES
 from utils.language import current_language
-from utils.patching import apply_substitutions
+from utils.patching import apply_substitutions, guard_gotos
+
+logger = logging.getLogger(__name__)
 
 ASSETS_DIR = ROOT_DIR / "dreamworld_assets"
 SHARED_DIR = ASSETS_DIR / "shared.pokemon-gl.com"
@@ -19,9 +23,25 @@ _LANG_SEGMENT = re.compile(rf"/({'|'.join(SUPPORTED_LANGUAGES)})/")
 # are served as-is.
 PATCHABLE_EXTENSIONS = {".js", ".html", ".css"}
 
+MINI_GAMES_DIR = "/src/swf/pdw/assets/game/"
+
+
+@lru_cache(maxsize=12)
+def _guarded_mini_game(file_path: Path) -> bytes:
+    """Return a mini game SWF without its needless gotoAndStop() calls. This takes up to a second, so it is kept."""
+    data = file_path.read_bytes()
+    try:
+        return guard_gotos(data)
+    except (ValueError, IndexError, KeyError):  # the game still runs unpatched, only slower
+        logger.exception("Could not patch %s", file_path.name)
+        return data
+
 
 def read_and_patch(file_path: Path) -> bytes:
-    """Return the file's contents, with the text patches applied if it's a patchable type."""
+    """Return the file's contents, with the text or mini game patches applied if there are any for it."""
+    if file_path.suffix.lower() == ".swf" and MINI_GAMES_DIR in file_path.as_posix():
+        return _guarded_mini_game(file_path)
+
     data = file_path.read_bytes()
 
     if file_path.suffix.lower() in PATCHABLE_EXTENSIONS:
@@ -104,6 +124,12 @@ def resolve_static(path: str) -> tuple[Path, bool] | None:
     site_path = find_file(path_inside(site_dir(url_lang or current_language()), relative))
     if site_path:
         return site_path, url_lang is None
+
+    # the English Support page has its hover pictures outside its language folder
+    if url_lang:
+        site_path = find_file(path_inside(site_dir(url_lang), _LANG_SEGMENT.sub("/", relative)))
+        if site_path:
+            return site_path, False
 
     # the shared mirror has no language folders (e.g. /en/ -> /)
     shared_path = find_file(path_inside(SHARED_DIR, _LANG_SEGMENT.sub("/", relative)))

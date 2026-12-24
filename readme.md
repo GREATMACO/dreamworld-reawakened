@@ -97,10 +97,25 @@ uv run pytest
 Modified 2026-12-23: the page now reloads on every "return home" from the Dream Island, because Ruffle keeps
 every unloaded screen in memory (`utils/patching/substitutions.py`).
 
+Modified 2026-12-24: the mini games no longer call gotoAndStop() for the frame a clip already shows, which cost Ruffle most
+of its time in Wailord and on its results screen, and a closed mini game stops running (`utils/patching/frame_guard.py`,
+`utils/patching/swf_patches.py`, `utils/assets.py`, `patches/pdw_island.patched.swf`). Phones get the volume slider and
+sound, and held upright the page fills the screen (`utils/patching/substitutions.py`). The way home from the Tree of Dreams
+reloads the page as well (`patches/pdw_dreamtree.patched.swf`).
+
+Also 2026-12-24: the server refuses requests that would create items, buy decor that is not for sale, or break the garden
+(`api/pdw_item.py`, `api/pdw_croft.py`, `api/pdw_interior.py`, `api/pdw_dreamland.py`, `utils/managers.py`), and My Page no longer
+lists the player as their own Game Pal (`api/pgl_member.py`). The bubbles at the Tree of Dreams
+show the tucked-in Pokémon of other players instead of made-up ones (`api/pdw_dreamland.py`, `utils/visits.py`).
+
+Also 2026-12-24: "Log Out" logs out (`api/server.py`). Pages without data on this server say so instead of failing: Promotions, E-Z Mail,
+Wi-Fi Competitions, and the battle and trade tabs of My Page (`api/stubs.py`). My Page stores favorite Battle Video numbers
+(`api/pgl_member.py`). The home page no longer shows made-up trades, and Reports opens on the Game Sync World Records
+(`utils/patching/substitutions.py`). The English Support page has its hover pictures (`utils/assets.py`).
+"Go to the special home." says that there is none, and wrapped texts no longer lose a letter to a Ruffle bug (`FontManager` in main.swf). "OK" on the Korean promise screen works (`pdw_opening.swf`).
+
 # Things that are not working
 
-- Sending Dream Pal requests
-- Logout
 - Promotions
 - E-Z Mail
 - GBU

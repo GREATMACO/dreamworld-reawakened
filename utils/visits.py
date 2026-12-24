@@ -24,12 +24,16 @@ def can_see(viewer: str, other: str) -> bool:
     return account["pgl_privacy"] == "everyone" and bool(viewer_account) and viewer_account["pgl_privacy"] == "everyone"
 
 
-def neighbors(gscd: str | None = None) -> list[Member]:
-    """Return every player shown on the map around `gscd`'s island."""
+def visible_players(gscd: str | None = None) -> list[str]:
+    """Return the Game Sync ID of every other player `gscd` can see and visit."""
     center = save_data.require_gscd(gscd)
     left_out = {center, save_data.get_current_gscd()}
-    return [save_data.read_member(other) for other in db.get_all_gscds()
-            if other not in left_out and can_see(center, other)]
+    return [other for other in db.get_all_gscds() if other not in left_out and can_see(center, other)]
+
+
+def neighbors(gscd: str | None = None) -> list[Member]:
+    """Return every player shown on the map around `gscd`'s island."""
+    return [save_data.read_member(other) for other in visible_players(gscd)]
 
 
 def find_player(member_savedata_id: int, gscd: str | None = None) -> str:

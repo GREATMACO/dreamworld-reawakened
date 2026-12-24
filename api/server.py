@@ -9,7 +9,7 @@ import logging
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-from flask import Blueprint, Flask, Response, current_app, redirect, request
+from flask import Blueprint, Flask, Response, current_app, redirect, request, session
 from werkzeug.wrappers import Response as WerkzeugResponse
 
 import config
@@ -139,8 +139,12 @@ def choose_language(lang: str) -> Response | WerkzeugResponse:
 
 @site.route("/", defaults={"path": ""})
 @site.route("/<path:path>")
-def catch_all(path: str) -> Response:
+def catch_all(path: str) -> Response | WerkzeugResponse:
     """Serve a patched SWF, a site directory's page, or a static asset for any other path."""
+    if not path and request.args.get("p") == "logout":  # the site's "Log Out" button
+        session.clear()
+        return redirect("/")
+
     path = path.split("&")[0]
     full_path = f"/{path}"
 

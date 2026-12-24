@@ -1,4 +1,5 @@
 """pgl.member.profile.*: avatar, privacy settings, Game Sync ID linking, and profile pages."""
+import re
 from itertools import chain
 from typing import Literal
 
@@ -17,6 +18,7 @@ from utils.models import PRIVACY_LEVELS, Member
 GSCD_LENGTH = 10
 MAX_LINKED_GSCDS = 4  # one for each of Black, White, Black 2 and White 2
 DEMO_AVATAR_ID = 4
+MAX_BATTLE_VIDEOS = 6  # two rows on My Page
 
 EVERYONE = PRIVACY_LEVELS.index("everyone")
 NOBODY = PRIVACY_LEVELS.index("nobody")
@@ -35,20 +37,8 @@ def _field_error(field: str, message_id: str, **values: object) -> dict:
 
 @endpoint("pgl.member.profile.friend_list")
 def friend_list(_query: Query) -> dict:
-    """Return a placeholder friend list with the player as their own only friend."""
-    member = save_data.read_member()
-    return {
-        "list": [{
-            "avator_id":          member["avator_id"],
-            "pgl_name":           member["pgl_name"],
-            "member_savedata_id": str(member["member_savedata_id"]),
-            "disable_flag":       str(member["disable_flag"] or 0),
-            "is_ds":              True,
-            "country_code":       areas.country_code(member.get("country_id")),
-            "is_blocked":         "0",
-        }],
-        "cnt": 1,
-    }
+    """Return the player's Game Pal roster. Game Pals (friend codes in the game) don't reach this server."""
+    return {"list": [], "cnt": 0}
 
 
 def _dream_pal_list(status: DreamPalStatus, query: Query, gscd: str | None = None) -> dict:
@@ -266,6 +256,63 @@ def friend_pdw_profile(query: Query) -> dict:
     return _pdw_profile(player[0]) if player else _not_viewable()
 
 
+def _battle_videos(gscd: str | None) -> list[dict]:
+    """Return a player's favorite Battle Video numbers as My Page lists them."""
+    videos = save_data.read_player_data(gscd).get("battle_videos", []) if gscd else []
+    return [{"video_code": code} for code in videos]
+
+
+def _gbu_profile(gscd: str | None) -> dict:
+    """Return the battle tab: only the Battle Video numbers, as Wi-Fi battles don't reach this server."""
+    # {} is "There is no competition available"
+    return {"worldbattle_history": [], "worldbattle_status": {}, "video_code": _battle_videos(gscd)}
+
+
+@endpoint("pgl.member.profile.my_gbu_profile")
+def my_gbu_profile(_query: Query) -> dict:
+    """Return the battle tab of the player's own page."""
+    return _gbu_profile(save_data.get_current_gscd())
+
+
+@endpoint("pgl.member.profile.friend_gbu_profile")
+def friend_gbu_profile(query: Query) -> dict:
+    """Return the battle tab of another player's page."""
+    player = _viewable_player(query)
+    return _gbu_profile(player[0]) if player else _not_viewable()
+
+
+@endpoint("pgl.member.profile.video_regist", methods=("POST",))
+def video_register(query: Query) -> dict:
+    """Add a favorite Battle Video number."""
+    gscd = save_data.require_gscd()
+    code = query.get("video_code", "")
+    if not re.fullmatch(r"[0-9]{2}-[0-9]{5}-[0-9]{5}", code):
+        return _field_error("video_code", "bad_video")
+    full = False
+
+    def add(player_data: dict) -> None:
+        nonlocal full
+        videos = player_data.setdefault("battle_videos", [])
+        full = code not in videos and len(videos) >= MAX_BATTLE_VIDEOS
+        if code not in videos and not full:
+            videos.append(code)
+
+    db.update(gscd, "player_data", add)
+    return _field_error("video_code", "too_many_videos", count=MAX_BATTLE_VIDEOS) if full else {"video_code": _battle_videos(gscd)}
+
+
+@endpoint("pgl.member.profile.video_delete", methods=("POST",))
+def video_delete(query: Query) -> dict:
+    """Remove a favorite Battle Video number."""
+    gscd = save_data.require_gscd()
+
+    def remove(player_data: dict) -> None:
+        player_data["battle_videos"] = [code for code in player_data.get("battle_videos", []) if code != query.get("video_code")]
+
+    db.update(gscd, "player_data", remove)
+    return {"video_code": _battle_videos(gscd)}
+
+
 @endpoint("pgl.member.profile.friend_friend_list")
 def friend_friend_list(_query: Query) -> dict:
     """Return another player's Game Pal roster."""
@@ -317,7 +364,10 @@ def avatar_list(_query: Query) -> dict:
 @endpoint("pgl.member.profile.avator_select", methods=("POST",))
 def avatar_select(query: Query) -> dict:
     """Change the player's avatar."""
-    save_data.update_member({"avator_id": int(query["avator_id"])})
+    avatar_id = int(query["avator_id"])
+    if avatar_id not in AVATAR_IDS:
+        raise ValueError(f"No avatar {avatar_id}")
+    save_data.update_member({"avator_id": avatar_id})
     return {}
 
 

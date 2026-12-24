@@ -136,6 +136,7 @@ class PlayerData(TypedDict, total=False):
     favorite_medal: int | None  # the Medal the player chose to show off
     befriended: BefriendRecord
     friend_board: list[BoardEntry]
+    battle_videos: list[str]  # favorite Battle Video numbers of My Page, "12-34567-89012"
 
 
 class SleepingPokemon(TypedDict, total=False):

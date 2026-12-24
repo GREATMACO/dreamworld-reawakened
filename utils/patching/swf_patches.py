@@ -316,6 +316,128 @@ _SoundController_sendVolume_patch = dedent("""\
 
 _SWF_DIR = ROOT_DIR / "dreamworld_assets" / "shared.pokemon-gl.com" / "src" / "swf"
 
+# Ruffle's unloadAndStop() only unloads: the clips of a closed mini game played on, and each jump of theirs costs as much
+# as in a running game (see frame_guard.py). Do not cut off their ENTER_FRAME listeners with stopImmediatePropagation():
+# Ruffle uses one event object for all of them, so no mini game opened later would run.
+_gameManager_stopTree_patch = dedent("""\
+    private function stopTree(object:DisplayObject) : void
+    {
+        var clip:MovieClip = object as MovieClip;
+        var container:DisplayObjectContainer = object as DisplayObjectContainer;
+        var child:DisplayObject = null;
+        var i:int = 0;
+        if(clip)
+        {
+            clip.stop();
+        }
+        if(container)
+        {
+            i = 0;
+            while(i < container.numChildren)
+            {
+                child = container.getChildAt(i);
+                if(child)
+                {
+                    this.stopTree(child);
+                }
+                i++;
+            }
+        }
+    }
+
+    private function closeGame() : void
+""")
+
+_gameManager_closeGame_patch = dedent("""\
+    this.area_mc.removeChild(this.gameLoader);
+    this.stopTree(this.gameLoader);
+""")
+
+# The way home from the Tree of Dreams goes through the page like the island's home button, so it can reload to free the
+# memory of all the mini games played (substitutions.py). dsdLeaveTree() returns true if it takes care of going home.
+_yumenoki_goHome_patch = dedent("""\
+    private function goHome() : void
+    {
+        PDWBridge.changeScene(PDWBridge.SCENE_HOME);
+    }
+
+    private function leaveTree() : void
+    {
+        if(ExternalInterface.available)
+        {
+            ExternalInterface.addCallback("dsdTreeHome",this.goHome);
+            if(ExternalInterface.call("dsdLeaveTree") === true)
+            {
+                return;
+            }
+        }
+        this.goHome();
+    }
+
+    private function bgmanagerFinishYumenoki(param1:Event) : void
+""")
+
+# When a line of a wrapped text is so full that only its last space doesn't fit, Ruffle puts the first letter of the next
+# word on it, where the field cuts it off ("to meet the Pokémon / ou took."). A line break instead of that space gives
+# what Flash showed. main.swf is loaded first, so its FontManager writes the texts of all the Dream World's screens.
+_FontManager_keepLetters_patch = dedent("""\
+    private static function keepLetters(param1:TextField) : void
+    {
+        var line:int = 0;
+        var end:int = 0;
+        var text:String = null;
+        if(!param1.wordWrap)
+        {
+            return;
+        }
+        while(line < param1.numLines - 1)
+        {
+            line++;
+            end = param1.getLineOffset(line);
+            text = param1.text;
+            if(end > 2 && text.charAt(end - 2) == " " && " \\r\\n".indexOf(text.charAt(end - 1)) < 0 && " \\r\\n".indexOf(text.charAt(end)) < 0)
+            {
+                param1.replaceText(end - 2,end - 1,"\\n");
+            }
+        }
+    }
+
+    public static function setTextID(param1:TextField, param2:String, param3:Boolean = false) : void
+""")
+
+
+def _text_setter_patches() -> tuple[Insertion, ...]:
+    """Every place in FontManager that writes a text, with how often the line occurs."""
+    lines = {"_loc4_": 2, "_loc5_": 2, "_loc6_": 2, "markupMultilingualText(param1.text,false)": 1,
+             "markupMultilingualText(param1.text,true)": 1, "getAutoFontText(_loc5_,param3,param4)": 1}
+    return tuple(Insertion("bfp.common.FontManager", f"param1.htmlText = {value};",
+                           f"param1.htmlText = {value};\nkeepLetters(param1);", count=count)
+                 for value, count in lines.items())
+
+
+# The promise screen of the Korean and Japanese intro. Korean shows the clip's second frame, and Ruffle still hands out the
+# first frame's button right after gotoAndStop(), so the listeners sat on a button nobody sees and "OK" did nothing.
+# They are on the clip now and react to its button only (a click beside it has the clip itself as target).
+_Opening_click_patch = "terms.addEventListener(MouseEvent.CLICK,function(param1:MouseEvent):void"
+
+_Opening_clicked_patch = dedent("""\
+    if(event.target == terms)
+    {
+        return;
+    }
+    terms.mouseChildren = false;
+""")
+
+_Opening_hover_patch = dedent("""\
+    terms.addEventListener(MouseEvent.MOUSE_OVER,function(param1:MouseEvent):void
+    {
+        if(param1.target == terms)
+        {
+            return;
+        }
+        PDWBridge.sfxMouseOver();
+""")
+
 SWF_PATHS = {
     "main.swf":       _SWF_DIR / "theme" / "assets" / "common" / "main.swf",
     "pdw_home.swf":   _SWF_DIR / "pdw" / "assets" / "pdw_home.swf",
@@ -329,6 +451,8 @@ SWF_PATHS = {
     "pdw_world.swf":  _SWF_DIR / "pdw" / "assets" / "pdw_world.swf",
     "pdw_footprint.swf": _SWF_DIR / "pdw" / "assets" / "pdw_footprint.swf",
     "pdw_island.swf": _SWF_DIR / "pdw" / "assets" / "pdw_island.swf",
+    "pdw_dreamtree.swf": _SWF_DIR / "pdw" / "assets" / "pdw_dreamtree.swf",
+    "pdw_opening.swf": _SWF_DIR / "pdw" / "assets" / "pdw_opening.swf",
 }
 
 def _pokemon_renderer_patches(package: str) -> tuple[Insertion, ...]:
@@ -371,6 +495,10 @@ INSERTIONS: dict[str, tuple[Insertion, ...]] = {
                   _PokemonBridge_patch),
         Insertion("bfp.main.SoundController", 'ExternalInterface.addCallback("sendVolume",this.receivedFromJavaScript);',
                   _SoundController_sendVolume_patch),
+        Insertion("bfp.common.FontManager",
+                  "public static function setTextID(param1:TextField, param2:String, param3:Boolean = false) : void",
+                  _FontManager_keepLetters_patch),
+        *_text_setter_patches(),
     ),
     "pdw_home.swf": (
         # InitPDWHomeData copies the API response into PDWHomeData, so the shiny flag needs
@@ -462,7 +590,23 @@ INSERTIONS: dict[str, tuple[Insertion, ...]] = {
     "pdw_world.swf": (
         Insertion("bfp.tpc.pdw.world.World", "json.friend_list.splice(i,1);\nbreak;", _World_moveCount_patch),
     ),
+    "pdw_dreamtree.swf": (
+        Insertion("bfp.pdw.yumenoki.main", "PDWBridge.changeScene(PDWBridge.SCENE_HOME);", "leaveTree();", count=2),
+        Insertion("bfp.pdw.yumenoki.main", "private function bgmanagerFinishYumenoki(param1:Event) : void",
+                  _yumenoki_goHome_patch),
+    ),
+    "pdw_opening.swf": (
+        Insertion("bfp.tpc.pdw.opening.Opening",
+                  "terms.button.addEventListener(MouseEvent.CLICK,function(param1:MouseEvent):void", _Opening_click_patch),
+        Insertion("bfp.tpc.pdw.opening.Opening", "terms.button.mouseEnabled = false;", _Opening_clicked_patch),
+        Insertion("bfp.tpc.pdw.opening.Opening",
+                  "terms.button.addEventListener(MouseEvent.MOUSE_OVER,function(param1:MouseEvent):void\n{\n"
+                  "PDWBridge.sfxMouseOver();", _Opening_hover_patch),
+    ),
     "pdw_island.swf": (
+        Insertion("bfp.pdw.yumeshima.gameManager", "private function closeGame() : void", _gameManager_stopTree_patch),
+        Insertion("bfp.pdw.yumeshima.gameManager", "this.area_mc.removeChild(this.gameLoader);",
+                  _gameManager_closeGame_patch),
         Insertion("bfp.pdw.yumeshima.courseData", "this.main_course_list[i].template = new sceneClass();",
                   _courseData_template_patch),
         Insertion("bfp.pdw.yumeshima.courseData", "public function getRandomEncountScene(n:*) : Array",

@@ -2,15 +2,15 @@
 import hashlib
 import logging
 from collections.abc import Sequence
-from random import choice, choices, randint, sample
+from random import choice, choices, sample
 from typing import TypeVar
 
 from flask import session
 
 from api.routes import Query, endpoint, query_id, query_int
-from utils import befriend, managers, pokemon, save_data, text
+from utils import befriend, managers, pokemon, save_data, text, visits
 from utils.berries import is_berry
-from utils.constants import NATURE_COUNT, is_b2w2
+from utils.constants import is_b2w2
 from utils.data import load_json_data
 from utils.messages import message
 from utils.models import BefriendCandidate, Member
@@ -31,6 +31,7 @@ _GENDERLESS_SEX_ID = 9  # sex_id of genderless rows in dream_islands.json; pokem
 OBJECTS_PER_VISIT = 17
 B2W2_AREA_OFFSET = 100  # B2W2 use areas 103-109
 MINIGAME_POINTS = 20
+TREE_BUBBLES = 10  # as many as pdw_dreamtree.swf draws
 SPECIAL_MOVE_COUNT = 4  # waza_count: every live capture says 4
 
 # Minigame rank (1 best - 5 worst) -> % chance of the Pokémon's special move A, B, or C.
@@ -158,14 +159,11 @@ def _object_entry(object_id: int, slot: dict, world_id: int) -> dict:
     return entry
 
 
-def _minigame_rank(object_pokemon_id: str, result: str) -> int | None:
+def _minigame_rank(otoken: str, object_pokemon_id: str, result: str) -> int | None:
     """Return the mini-game rank that `result` encodes, or None if it matches none.
 
     pdw_island.swf sends result = md5(str(rank) + otoken + object_pokemon_id).
     """
-    otoken = session.get(_VISIT_TOKENS, {}).get(object_pokemon_id)
-    if otoken is None:
-        return None
     for rank in MOVE_CHANCES:
         if hashlib.md5(f"{rank}{otoken}{object_pokemon_id}".encode()).hexdigest() == result:
             return rank
@@ -233,32 +231,37 @@ def befriended_entry(candidate: BefriendCandidate) -> dict:
     }
 
 
+def _tree_visitor(gscd: str) -> dict:
+    """Another player's tucked-in Pokémon, as a bubble at the Tree of Dreams shows it."""
+    member, pkmn = save_data.read_member(gscd), pokemon.get_sleeper(gscd)
+    return {
+        "pokemon_no":         pkmn["pokemon_no"],
+        "form_no":            pkmn.get("form_no", 0),
+        "pgl_name":           member.get("pgl_name"),
+        "member_savedata_id": member.get("member_savedata_id"),
+        "nickname":           pkmn.get("pokemon_nickname"),
+        "pokename":           text.lookup_str("pokemon", pkmn["pokemon_no"]),
+        "oyaname":            pkmn.get("oyaname"),
+        "level":              pkmn.get("level"),
+        "type1":              text.lookup_str("type", pkmn.get("type1")),
+        "type2":              text.lookup_str("type", pkmn.get("type2")),
+        "sex_id":             pkmn.get("sex"),
+        "pokekaku":           text.lookup_str("nature", pkmn.get("personality")),
+        "ball_name":          text.lookup_str("ball", pkmn.get("ball_name")),
+    }
+
+
 @endpoint("pdw.dreamland.tree_top")
 def tree_top(_query: Query) -> dict:
-    """Return the player's befriended Pokémon (encount_list).
+    """Return the player's befriended Pokémon (encount_list) and those of other players (pokemon_list).
 
-    pokemon_list is still placeholder random Pokémon from made-up players.
+    The bubbles show players the visitor can also see on the Dream Pal map. With none, the tree has no bubbles.
     """
-    pokemon_list = []
-    for _ in range(randint(1, 10)):
-        pkmn = pokemon.get_random_pokemon()
-        pokemon_list.append({
-            "pokemon_no":         pkmn["pokemon_no"],
-            "form_no":            pkmn.get("form_no", 0),
-            "pgl_name":           "PGLName",
-            "member_savedata_id": 123,
-            "nickname":           None,
-            "pokename":           text.lookup_str("pokemon", pkmn["pokemon_no"]),
-            "oyaname":            "PlayerName",
-            "level":              randint(1, 100),
-            "type1":              text.lookup_str("type", pkmn["type1"]),
-            "type2":              text.lookup_str("type", pkmn["type2"]),
-            "sex_id":             0,
-            "pokekaku":           text.lookup_str("nature", randint(0, NATURE_COUNT - 1)),
-            "pokeplace":          "Route 1",
-            "ball_name":          text.lookup_str("ball", 4),
-        })
-    return {"pokemon_list": pokemon_list, "encount_list": [befriended_entry(c) for c in befriend.candidates()]}
+    others = visits.visible_players() if save_data.get_current_gscd() else []
+    return {
+        "pokemon_list": [_tree_visitor(gscd) for gscd in sample(others, min(TREE_BUBBLES, len(others)))],
+        "encount_list": [befriended_entry(c) for c in befriend.candidates()],
+    }
 
 
 @endpoint("pdw.dreamland.tree_offer", methods=("POST",))
@@ -290,6 +293,10 @@ def game_clear(query: Query) -> dict:
     if content is None:
         raise ValueError(f"Unknown object_pokemon_id: {query['object_pokemon_id']}")
 
+    otoken = session.get(_VISIT_TOKENS, {}).get(query["object_pokemon_id"])
+    if otoken is None:
+        raise ValueError(f"object_pokemon_id {query['object_pokemon_id']} is not on this island, or was cleared before")
+
     if "pokemon_no" in content:
         pokeitem_id = query_int(query, "pokeitem_id", 0)
         if pokeitem_id:
@@ -297,11 +304,11 @@ def game_clear(query: Query) -> dict:
 
         save_data.award_points(MINIGAME_POINTS)
 
-        rank = _minigame_rank(query["object_pokemon_id"], query.get("result", ""))
+        rank = _minigame_rank(otoken, query["object_pokemon_id"], query.get("result", ""))
         move_id = _special_move(content, rank)
         # only a won minigame (rank 1-5) of an object offered in this dream befriends the Pokémon
         if rank and session.get(_VISIT_DREAM) == befriend.dream_id():
-            befriend.add(content, move_id, session[_VISIT_TOKENS][query["object_pokemon_id"]])
+            befriend.add(content, move_id, otoken)
         reward = {
             "pokemon": {
                 **_pokemon_fields(content),
@@ -328,4 +335,6 @@ def game_clear(query: Query) -> dict:
 
         managers.get_chest().add_item(item_id, 1)
 
+    # each object pays once; the Pokémon or item is gone from the island now
+    session[_VISIT_TOKENS] = {k: v for k, v in session[_VISIT_TOKENS].items() if k != query["object_pokemon_id"]}
     return reward

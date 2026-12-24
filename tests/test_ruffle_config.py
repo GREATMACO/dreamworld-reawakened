@@ -71,6 +71,19 @@ class TestReload:
         assert _play(initFails=True) == ["home"]
         assert _play(keepFails=True, homes=2) == ["home", "home"]
 
+    def test_the_tree_of_dreams_goes_home_the_same_way(self) -> None:
+        def leave(search: str, game: str) -> list[str]:
+            script = _HARNESS + f"document.getElementById = function () {{ return {game}; }};" + _RUFFLE_CONFIG_JS.decode()
+            script += "log.push(window.dsdLeaveTree()); console.log(JSON.stringify(log));"
+            run = subprocess.run(["node", "-e", script, "--", search, '{"remains": 71000}'],
+                                 capture_output=True, text=True, check=True)
+            return json.loads(run.stdout)
+
+        tree = "{ dsdTreeHome: function () { log.push('home'); } }"
+        assert leave("", tree) == ["keep", "reload", True]
+        assert leave("?rl=0", tree) == ["home", True]
+        assert leave("", "{}") == [False]  # the SWF then goes home by itself
+
 
 def test_home_popup_hands_over_to_the_reload_logic() -> None:
     assert b"window.dsdGoHome(goHome)" in _RETURN_HOME_PATCH.new

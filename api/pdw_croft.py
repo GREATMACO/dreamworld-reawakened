@@ -2,6 +2,7 @@
 from api.routes import GET_AND_POST, Query, endpoint
 from game_sync_server.entralinked.utility.db_manager import db
 from utils import managers, save_data, visits
+from utils.berries import is_berry
 from utils.constants import WATERINGCAN_ID
 from utils.decor import get_decor, owned_wateringcans
 from utils.models import CropData
@@ -41,7 +42,9 @@ def wateringcan_list(_query: Query) -> dict:
 @endpoint("pdw.croft.kinomi_harvesting", methods=("POST",))
 def harvest(query: Query) -> dict:
     """Put a plot's Berries into the Treasure Chest."""
-    harvest_result = managers.get_crops().harvest(int(query["my_croft_id"]))
+    crops = managers.get_crops()
+    crops.process_berry_growth()
+    harvest_result = crops.harvest(int(query["my_croft_id"]))
     managers.get_chest().add_item(harvest_result["pokeitem_id"], harvest_result["count"])
     return harvest_result
 
@@ -50,9 +53,16 @@ def harvest(query: Query) -> dict:
 def sow(query: Query) -> CropData:
     """Plants one Berry from the Treasure Chest."""
     pokeitem_id = int(query["pokeitem_id"])
-    managers.get_chest().remove_item(pokeitem_id, 1)
+    if not is_berry(pokeitem_id):
+        raise ValueError(f"Item {pokeitem_id} is not a Berry")
+    chest = managers.get_chest()
+    chest.remove_item(pokeitem_id, 1)
     crops = managers.get_crops()
-    crops.sow(int(query["my_croft_id"]), pokeitem_id)
+    try:
+        crops.sow(int(query["my_croft_id"]), pokeitem_id)
+    except ValueError:
+        chest.add_item(pokeitem_id, 1)
+        raise
     return crops.data
 
 
