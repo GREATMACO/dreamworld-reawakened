@@ -377,6 +377,44 @@ _yumenoki_goHome_patch = dedent("""\
     private function bgmanagerFinishYumenoki(param1:Event) : void
 """)
 
+# When a line of a wrapped text is so full that only its last space doesn't fit, Ruffle puts the first letter of the next
+# word on it, where the field cuts it off ("to meet the Pokémon / ou took."). A line break instead of that space gives
+# what Flash showed. main.swf is loaded first, so its FontManager writes the texts of all the Dream World's screens.
+_FontManager_keepLetters_patch = dedent("""\
+    private static function keepLetters(param1:TextField) : void
+    {
+        var line:int = 0;
+        var end:int = 0;
+        var text:String = null;
+        if(!param1.wordWrap)
+        {
+            return;
+        }
+        while(line < param1.numLines - 1)
+        {
+            line++;
+            end = param1.getLineOffset(line);
+            text = param1.text;
+            if(end > 2 && text.charAt(end - 2) == " " && " \\r\\n".indexOf(text.charAt(end - 1)) < 0 && " \\r\\n".indexOf(text.charAt(end)) < 0)
+            {
+                param1.replaceText(end - 2,end - 1,"\\n");
+            }
+        }
+    }
+
+    public static function setTextID(param1:TextField, param2:String, param3:Boolean = false) : void
+""")
+
+
+def _text_setter_patches() -> tuple[Insertion, ...]:
+    """Every place in FontManager that writes a text, with how often the line occurs."""
+    lines = {"_loc4_": 2, "_loc5_": 2, "_loc6_": 2, "markupMultilingualText(param1.text,false)": 1,
+             "markupMultilingualText(param1.text,true)": 1, "getAutoFontText(_loc5_,param3,param4)": 1}
+    return tuple(Insertion("bfp.common.FontManager", f"param1.htmlText = {value};",
+                           f"param1.htmlText = {value};\nkeepLetters(param1);", count=count)
+                 for value, count in lines.items())
+
+
 # The promise screen of the Korean and Japanese intro. Korean shows the clip's second frame, and Ruffle still hands out the
 # first frame's button right after gotoAndStop(), so the listeners sat on a button nobody sees and "OK" did nothing.
 # They are on the clip now and react to its button only (a click beside it has the clip itself as target).
@@ -457,6 +495,10 @@ INSERTIONS: dict[str, tuple[Insertion, ...]] = {
                   _PokemonBridge_patch),
         Insertion("bfp.main.SoundController", 'ExternalInterface.addCallback("sendVolume",this.receivedFromJavaScript);',
                   _SoundController_sendVolume_patch),
+        Insertion("bfp.common.FontManager",
+                  "public static function setTextID(param1:TextField, param2:String, param3:Boolean = false) : void",
+                  _FontManager_keepLetters_patch),
+        *_text_setter_patches(),
     ),
     "pdw_home.swf": (
         # InitPDWHomeData copies the API response into PDWHomeData, so the shiny flag needs

@@ -25,3 +25,13 @@ def test_island_scenes_are_clicked_by_their_outline() -> None:
 def test_korean_promise_screen_listens_on_the_clip() -> None:
     """Ruffle hands out the wrong frame's button after gotoAndStop(), see _Opening_click_patch."""
     assert b"mouseChildren" in swf_body("pdw_opening.swf")  # the original never uses it
+
+
+def test_wrapped_texts_keep_their_letters() -> None:
+    """Ruffle cuts off the first letter behind some line breaks, see _FontManager_keepLetters_patch."""
+    assert b"keepLetters" in swf_body("main.swf")
+
+
+def test_font_ranges_survive_the_recompilation() -> None:
+    """FontManager picks the font by this pattern; ffdec has to write its Korean range back unchanged."""
+    assert "[ㄱ-ㅣ가-힝]+".encode() in swf_body("main.swf")

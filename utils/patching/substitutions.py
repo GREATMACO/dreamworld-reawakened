@@ -412,12 +412,6 @@ def _file_subs(lang: str) -> dict[str, tuple[Substitution, ...]]:
                 b"validate(path[1], ['global-records', 'gts', 'gbu', 'wifi-competitions'])",
             ),
         ),
-        # When a line is so full that only its last space doesn't fit, Ruffle drops the next letter too ("Pokémon / ou took").
-        # A line break in the text avoids that. Both are English texts of the "Exit and prepare to wake up" dialog.
-        "pdw_strings.xml": (
-            Substitution("to meet the Pokémon you took.".encode(), "to meet the Pokémon\nyou took.".encode()),
-            Substitution(b"to appear on the Friend Board.", b"to appear on the Friend\nBoard."),
-        ),
         "index.html": _privacy_dialog_subs(lang),
     }
 

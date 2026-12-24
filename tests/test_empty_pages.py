@@ -46,11 +46,3 @@ def test_reports_open_on_the_tab_with_data() -> None:
     [sub] = substitutions._file_subs("en")["report.js"]
     assert sub.old in b"states.type = validate(path[1], ['gts', 'gbu', 'wifi-competitions', 'global-records']);"
     assert sub.new.startswith(b"validate(path[1], ['global-records'")
-
-
-def test_the_wake_up_dialog_keeps_its_letters() -> None:
-    """Ruffle drops a letter where these two lines wrap on their own."""
-    with create_app().test_request_context():
-        text = substitutions.apply_substitutions(
-            "<a>to meet the Pokémon you took.</a><b>to appear on the Friend Board.</b>".encode(), "pdw_strings.xml").decode()
-    assert text == "<a>to meet the Pokémon\nyou took.</a><b>to appear on the Friend\nBoard.</b>"
