@@ -29,6 +29,7 @@ EMPTY_LISTS: dict[str, dict[str, object]] = {
         "gbu.worldbattle.worldbattle_list": [],  # Wi-Fi Competitions
         "gts.journal.trade_list": {"trade_list": []},  # the trades on the home page's map
         "pdw.campaign.campaign_list": {"campaign_list": []},  # Promotions
+        "pdw.home.campaign_island_list": {"campaign_island_list": []},  # the special homes
         "pgl.mail.friend_list": {"cnt": 0, "list": []},  # E-Z Mail, whose texts were not archived
         "pgl.mail.mail_question_list": [],
         "pgl.mail.mail_receive_list": [],

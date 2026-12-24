@@ -106,6 +106,7 @@ Also 2026-12-24: "Log Out" logs out (`api/server.py`). Pages without data on thi
 Wi-Fi Competitions, and the battle and trade tabs of My Page (`api/stubs.py`). My Page stores favorite Battle Video numbers
 (`api/pgl_member.py`). The home page no longer shows made-up trades, and Reports opens on the Game Sync World Records
 (`utils/patching/substitutions.py`). The English Support page has its hover pictures (`utils/assets.py`).
+"Go to the special home." says that there is none, and the wake-up dialog no longer loses two letters to a Ruffle wrapping bug.
 
 # Things that are not working
 

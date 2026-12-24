@@ -44,7 +44,7 @@ def read_and_patch(file_path: Path) -> bytes:
 
     data = file_path.read_bytes()
 
-    if file_path.suffix.lower() in PATCHABLE_EXTENSIONS:
+    if file_path.suffix.lower() in PATCHABLE_EXTENSIONS or file_path.name == "pdw_strings.xml":
         data = apply_substitutions(data, file_path.name)
 
     return data

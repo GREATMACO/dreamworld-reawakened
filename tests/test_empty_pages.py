@@ -1,4 +1,4 @@
-"""Pages without data on this server get the shapes their scripts read, so they say "nothing here" and don't break."""
+"""Texts and pages: those without data on this server say "nothing here", and don't break."""
 import pytest
 
 from api.server import create_app
@@ -25,6 +25,7 @@ def test_lists_are_empty(method: str, name: str) -> None:
 
 def test_promotions_mail_pals_and_trades_are_empty() -> None:
     assert answer("GET", "pdw.campaign.campaign_list") == {"campaign_list": []}
+    assert answer("GET", "pdw.home.campaign_island_list") == {"campaign_island_list": []}  # "Go to the special home."
     assert answer("GET", "pgl.mail.friend_list") == {"cnt": 0, "list": []}
     assert answer("GET", "gts.journal.trade_list") == {"trade_list": []}  # not made-up trades
 
@@ -45,3 +46,11 @@ def test_reports_open_on_the_tab_with_data() -> None:
     [sub] = substitutions._file_subs("en")["report.js"]
     assert sub.old in b"states.type = validate(path[1], ['gts', 'gbu', 'wifi-competitions', 'global-records']);"
     assert sub.new.startswith(b"validate(path[1], ['global-records'")
+
+
+def test_the_wake_up_dialog_keeps_its_letters() -> None:
+    """Ruffle drops a letter where these two lines wrap on their own."""
+    with create_app().test_request_context():
+        text = substitutions.apply_substitutions(
+            "<a>to meet the Pokémon you took.</a><b>to appear on the Friend Board.</b>".encode(), "pdw_strings.xml").decode()
+    assert text == "<a>to meet the Pokémon\nyou took.</a><b>to appear on the Friend\nBoard.</b>"
