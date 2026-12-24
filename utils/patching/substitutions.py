@@ -255,6 +255,8 @@ _PHONE_SOUND_PATCHES = (
 
 # On a phone the 1024 px wide page ends halfway down the screen. Held upright, the game now sits in the middle of the
 # free space and the footer at the bottom. The volume slider is bigger there, to be hit with a finger.
+# Held sideways, header and game are higher than the screen, and a swipe on the game does not scroll (Ruffle keeps the
+# touches), so there the game alone fills the screen. The max-height leaves tablets out, where everything fits.
 _PHONE_LAYOUT_CSS = b"""\
 @media (max-device-width: 900px) {
   #header-volume-swf { transform: scale(1.6); transform-origin: right center; }
@@ -266,6 +268,14 @@ _PHONE_LAYOUT_CSS = b"""\
   }
   #container:has(#flashcontent) #main {
     flex: 1; display: flex; flex-direction: column; justify-content: center; background: #fff;
+  }
+}
+@media (max-device-width: 1000px) and (orientation: landscape) and (max-height: 640px) {
+  body:has(#flashcontent) { overflow: hidden; }
+  body:has(#flashcontent) #gus, body:has(#flashcontent) #header, body:has(#flashcontent) #footer { display: none; }
+  #flashcontent {
+    position: fixed; inset: 0; margin: auto; aspect-ratio: 1003 / 528;
+    width: min(100vw, 100vh * 1003 / 528) !important; width: min(100vw, 100svh * 1003 / 528) !important; height: auto !important; box-shadow: 0 0 0 100vw #fff;
   }
 }
 """
