@@ -167,6 +167,13 @@ window.RufflePlayer = window.RufflePlayer || {};
       error: goHome
     });
   };
+  // The Tree of Dreams calls this on its way home (swf_patches.py); true means the page takes care of it.
+  window.dsdLeaveTree = function() {
+    var game = document.getElementById('flashcontent');
+    if (!game || !game.dsdTreeHome) return false;
+    window.dsdGoHome(function() { game.dsdTreeHome(); });
+    return true;
+  };
   if (/[?&]fps=1/.test(location.search)) {
     var box = document.createElement('div');
     box.style.cssText = 'position:fixed;top:0;left:0;z-index:99999;background:#000;color:#0f0;font:12px monospace;padding:2px 6px';
@@ -183,6 +190,47 @@ window.RufflePlayer = window.RufflePlayer || {};
     window.addEventListener('load', function() { document.body.appendChild(box); tick(); });
   }
 })();
+"""
+
+# The 2012 site has no sound on phones: it hides the volume slider there and loads mute.swf, which stores volume 0 for
+# good. Ruffle plays sound on phones, so they get the slider too, and a volume that mute.swf stored is forgotten once.
+_PHONE_SOUND_PATCHES = (
+    Substitution(b"this.pageHasSound = this.pageHasSound && !isIOS && !isAndroid;",
+                 b"// phones have sound as well"),
+    Substitution(
+        b"if (isIOS || isAndroid) {\n"
+        b"      $('<div id=\"sound-mute\"></div>').appendTo(document.body);\n"
+        b"      swfobject.embedSWF('/src/swf/assets/global/swf/mute.swf', 'sound-mute', '1', '1', '10.0.0');\n"
+        b"    } else if (this.pageHasSound) {",
+        b"if (isIOS || isAndroid) {\n"
+        b"      try {\n"
+        b"        if (!localStorage.getItem('dw_phone_sound')) {\n"
+        b"          Object.keys(localStorage).forEach(function (key) {\n"
+        b"            if (/\\/defaultVolume$/.test(key)) localStorage.removeItem(key);\n"
+        b"          });\n"
+        b"          localStorage.setItem('dw_phone_sound', '1');\n"
+        b"        }\n"
+        b"      } catch (e) {}\n"
+        b"    }\n"
+        b"    if (this.pageHasSound) {",
+    ),
+)
+
+# On a phone the 1024 px wide page ends halfway down the screen. Held upright, the game now sits in the middle of the
+# free space and the footer at the bottom. The volume slider is bigger there, to be hit with a finger.
+_PHONE_LAYOUT_CSS = b"""\
+@media (max-device-width: 900px) {
+  #header-volume-swf { transform: scale(1.6); transform-origin: right center; }
+}
+@media (max-device-width: 900px) and (orientation: portrait) {
+  #container:has(#flashcontent) {
+    display: flex; flex-direction: column;
+    min-height: calc(100vh - 56px); min-height: calc(100svh - 56px);
+  }
+  #container:has(#flashcontent) #main {
+    flex: 1; display: flex; flex-direction: column; justify-content: center; background: #fff;
+  }
+}
 """
 
 
@@ -226,8 +274,10 @@ def _file_subs(lang: str) -> dict[str, tuple[Substitution, ...]]:
             Substitution(
                 b"var result = { check: 'https://' + this.getComDomain() + '/pglcheck' };",
                 b"return { check: '/pglcheck', form: '/login/pgl.html' };"
-            )
+            ),
+            *_PHONE_SOUND_PATCHES,
         ),
+        "theme.css": (Substitution(b"#wrapper {\n", _PHONE_LAYOUT_CSS + b"#wrapper {\n"),),
         "register.js": (
             Substitution(
                 b"var src = '../../src/swf/top/assets/' + PGL.language + '/images/rom-image-'",

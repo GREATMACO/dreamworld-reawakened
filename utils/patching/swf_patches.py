@@ -316,6 +316,67 @@ _SoundController_sendVolume_patch = dedent("""\
 
 _SWF_DIR = ROOT_DIR / "dreamworld_assets" / "shared.pokemon-gl.com" / "src" / "swf"
 
+# Ruffle's unloadAndStop() only unloads: the clips of a closed mini game played on, and each jump of theirs costs as much
+# as in a running game (see frame_guard.py). Do not cut off their ENTER_FRAME listeners with stopImmediatePropagation():
+# Ruffle uses one event object for all of them, so no mini game opened later would run.
+_gameManager_stopTree_patch = dedent("""\
+    private function stopTree(object:DisplayObject) : void
+    {
+        var clip:MovieClip = object as MovieClip;
+        var container:DisplayObjectContainer = object as DisplayObjectContainer;
+        var child:DisplayObject = null;
+        var i:int = 0;
+        if(clip)
+        {
+            clip.stop();
+        }
+        if(container)
+        {
+            i = 0;
+            while(i < container.numChildren)
+            {
+                child = container.getChildAt(i);
+                if(child)
+                {
+                    this.stopTree(child);
+                }
+                i++;
+            }
+        }
+    }
+
+    private function closeGame() : void
+""")
+
+_gameManager_closeGame_patch = dedent("""\
+    this.area_mc.removeChild(this.gameLoader);
+    this.stopTree(this.gameLoader);
+""")
+
+# The way home from the Tree of Dreams goes through the page like the island's home button, so it can reload to free the
+# memory of all the mini games played (substitutions.py). dsdLeaveTree() returns true if it takes care of going home.
+_yumenoki_goHome_patch = dedent("""\
+    private function goHome() : void
+    {
+        PDWBridge.changeScene(PDWBridge.SCENE_HOME);
+    }
+
+    private function leaveTree() : void
+    {
+        if(ExternalInterface.available)
+        {
+            ExternalInterface.addCallback("dsdTreeHome",this.goHome);
+            if(ExternalInterface.call("dsdLeaveTree") === true)
+            {
+                return;
+            }
+        }
+        this.goHome();
+    }
+
+    private function bgmanagerFinishYumenoki(param1:Event) : void
+""")
+
 SWF_PATHS = {
     "main.swf":       _SWF_DIR / "theme" / "assets" / "common" / "main.swf",
     "pdw_home.swf":   _SWF_DIR / "pdw" / "assets" / "pdw_home.swf",
@@ -329,6 +390,7 @@ SWF_PATHS = {
     "pdw_world.swf":  _SWF_DIR / "pdw" / "assets" / "pdw_world.swf",
     "pdw_footprint.swf": _SWF_DIR / "pdw" / "assets" / "pdw_footprint.swf",
     "pdw_island.swf": _SWF_DIR / "pdw" / "assets" / "pdw_island.swf",
+    "pdw_dreamtree.swf": _SWF_DIR / "pdw" / "assets" / "pdw_dreamtree.swf",
 }
 
 def _pokemon_renderer_patches(package: str) -> tuple[Insertion, ...]:
@@ -462,7 +524,15 @@ INSERTIONS: dict[str, tuple[Insertion, ...]] = {
     "pdw_world.swf": (
         Insertion("bfp.tpc.pdw.world.World", "json.friend_list.splice(i,1);\nbreak;", _World_moveCount_patch),
     ),
+    "pdw_dreamtree.swf": (
+        Insertion("bfp.pdw.yumenoki.main", "PDWBridge.changeScene(PDWBridge.SCENE_HOME);", "leaveTree();", count=2),
+        Insertion("bfp.pdw.yumenoki.main", "private function bgmanagerFinishYumenoki(param1:Event) : void",
+                  _yumenoki_goHome_patch),
+    ),
     "pdw_island.swf": (
+        Insertion("bfp.pdw.yumeshima.gameManager", "private function closeGame() : void", _gameManager_stopTree_patch),
+        Insertion("bfp.pdw.yumeshima.gameManager", "this.area_mc.removeChild(this.gameLoader);",
+                  _gameManager_closeGame_patch),
         Insertion("bfp.pdw.yumeshima.courseData", "this.main_course_list[i].template = new sceneClass();",
                   _courseData_template_patch),
         Insertion("bfp.pdw.yumeshima.courseData", "public function getRandomEncountScene(n:*) : Array",
