@@ -377,6 +377,29 @@ _yumenoki_goHome_patch = dedent("""\
     private function bgmanagerFinishYumenoki(param1:Event) : void
 """)
 
+# The promise screen of the Korean and Japanese intro. Korean shows the clip's second frame, and Ruffle still hands out the
+# first frame's button right after gotoAndStop(), so the listeners sat on a button nobody sees and "OK" did nothing.
+# They are on the clip now and react to its button only (a click beside it has the clip itself as target).
+_Opening_click_patch = "terms.addEventListener(MouseEvent.CLICK,function(param1:MouseEvent):void"
+
+_Opening_clicked_patch = dedent("""\
+    if(event.target == terms)
+    {
+        return;
+    }
+    terms.mouseChildren = false;
+""")
+
+_Opening_hover_patch = dedent("""\
+    terms.addEventListener(MouseEvent.MOUSE_OVER,function(param1:MouseEvent):void
+    {
+        if(param1.target == terms)
+        {
+            return;
+        }
+        PDWBridge.sfxMouseOver();
+""")
+
 SWF_PATHS = {
     "main.swf":       _SWF_DIR / "theme" / "assets" / "common" / "main.swf",
     "pdw_home.swf":   _SWF_DIR / "pdw" / "assets" / "pdw_home.swf",
@@ -391,6 +414,7 @@ SWF_PATHS = {
     "pdw_footprint.swf": _SWF_DIR / "pdw" / "assets" / "pdw_footprint.swf",
     "pdw_island.swf": _SWF_DIR / "pdw" / "assets" / "pdw_island.swf",
     "pdw_dreamtree.swf": _SWF_DIR / "pdw" / "assets" / "pdw_dreamtree.swf",
+    "pdw_opening.swf": _SWF_DIR / "pdw" / "assets" / "pdw_opening.swf",
 }
 
 def _pokemon_renderer_patches(package: str) -> tuple[Insertion, ...]:
@@ -528,6 +552,14 @@ INSERTIONS: dict[str, tuple[Insertion, ...]] = {
         Insertion("bfp.pdw.yumenoki.main", "PDWBridge.changeScene(PDWBridge.SCENE_HOME);", "leaveTree();", count=2),
         Insertion("bfp.pdw.yumenoki.main", "private function bgmanagerFinishYumenoki(param1:Event) : void",
                   _yumenoki_goHome_patch),
+    ),
+    "pdw_opening.swf": (
+        Insertion("bfp.tpc.pdw.opening.Opening",
+                  "terms.button.addEventListener(MouseEvent.CLICK,function(param1:MouseEvent):void", _Opening_click_patch),
+        Insertion("bfp.tpc.pdw.opening.Opening", "terms.button.mouseEnabled = false;", _Opening_clicked_patch),
+        Insertion("bfp.tpc.pdw.opening.Opening",
+                  "terms.button.addEventListener(MouseEvent.MOUSE_OVER,function(param1:MouseEvent):void\n{\n"
+                  "PDWBridge.sfxMouseOver();", _Opening_hover_patch),
     ),
     "pdw_island.swf": (
         Insertion("bfp.pdw.yumeshima.gameManager", "private function closeGame() : void", _gameManager_stopTree_patch),

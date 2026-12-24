@@ -20,3 +20,8 @@ def test_every_patched_swf_is_there(name: str) -> None:
 def test_island_scenes_are_clicked_by_their_outline() -> None:
     """Ruffle ignores Sprite.hitArea, see _courseData_clickOutlines_patch."""
     assert b"clickOutlines" in swf_body("pdw_island.swf")
+
+
+def test_korean_promise_screen_listens_on_the_clip() -> None:
+    """Ruffle hands out the wrong frame's button after gotoAndStop(), see _Opening_click_patch."""
+    assert b"mouseChildren" in swf_body("pdw_opening.swf")  # the original never uses it
