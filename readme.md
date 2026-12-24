@@ -97,9 +97,12 @@ of its time in Wailord and on its results screen, and a closed mini game stops r
 sound, and held upright the page fills the screen (`utils/patching/substitutions.py`). The way home from the Tree of Dreams
 reloads the page as well (`patches/pdw_dreamtree.patched.swf`).
 
+Also 2026-12-24: the server refuses requests that would create items, buy decor that is not for sale, or break the garden
+(`api/pdw_item.py`, `api/pdw_croft.py`, `api/pdw_interior.py`, `api/pdw_dreamland.py`, `utils/managers.py`), and My Page no longer
+lists the player as their own Game Pal (`api/pgl_member.py`).
+
 # Things that are not working
 
-- Sending Dream Pal requests
 - Logout
 - Promotions
 - E-Z Mail
