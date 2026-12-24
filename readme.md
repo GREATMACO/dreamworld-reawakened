@@ -99,7 +99,8 @@ reloads the page as well (`patches/pdw_dreamtree.patched.swf`).
 
 Also 2026-12-24: the server refuses requests that would create items, buy decor that is not for sale, or break the garden
 (`api/pdw_item.py`, `api/pdw_croft.py`, `api/pdw_interior.py`, `api/pdw_dreamland.py`, `utils/managers.py`), and My Page no longer
-lists the player as their own Game Pal (`api/pgl_member.py`).
+lists the player as their own Game Pal (`api/pgl_member.py`). The bubbles at the Tree of Dreams
+show the tucked-in Pokémon of other players instead of made-up ones (`api/pdw_dreamland.py`, `utils/visits.py`).
 
 # Things that are not working
 

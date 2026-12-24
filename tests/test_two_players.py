@@ -290,3 +290,16 @@ def test_a_mini_game_gives_points_once(players) -> None:
     assert first > 0
     assert ash.refused("post", "pdw.dreamland.game_clear", **won)
     assert points() == first
+
+
+def test_the_tree_shows_the_other_players_pokemon(players) -> None:
+    ash, gary = players
+    [bubble] = [b for b in ash.get("pdw.dreamland.tree_top")["pokemon_list"] if b["pgl_name"] == "Gary"]
+    assert (bubble["member_savedata_id"], bubble["nickname"], bubble["oyaname"]) == (gary.id, "Pika", "Gary")
+    assert (bubble["pokename"], bubble["level"], bubble["type1"], bubble["pokekaku"]) == ("Pikachu", 5, "Electric", "Lonely")
+
+
+def test_the_tree_hides_players_who_hide_their_page(players) -> None:
+    ash, _gary = players
+    accounts.set_privacy("Gary", "pgl_privacy", "nobody")
+    assert "Gary" not in [b["pgl_name"] for b in ash.get("pdw.dreamland.tree_top")["pokemon_list"]]
