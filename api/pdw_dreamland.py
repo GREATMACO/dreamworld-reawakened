@@ -22,7 +22,7 @@ T = TypeVar("T")
 # Not post-processing any of the raw data for now.
 _DREAMLAND = load_json_data("dream_islands")
 # island area id (3-9) -> {"req_points": {"bw", "b2w2"}, "req_badges": {"bw", "b2w2"}}
-# (type preferences: _FAVORED_AREA_SHARE)
+# (type preferences: _AREA_BONUS)
 _UNLOCKS: dict[str, dict[str, dict[str, int]]] = _DREAMLAND["unlocks"]
 _SLOTS = {int(object_id): slot for object_id, slot in _DREAMLAND["objects"].items()}
 _CONTENTS = {c["object_pokemon_id"]: c for slot in _SLOTS.values() for c in slot["contents"]}
@@ -48,27 +48,29 @@ _VISIT_TOKENS = "dreamland_otokens"  # session key: [{object_pokemon_id: otoken}
 _KEPT_VISITS = 2  # a second tab must not take the reward from the first; more would not fit into the cookie
 _VISIT_DREAM = "dreamland_dream"  # session key: befriend.dream_id() of this visit
 
-# Tucked-in Pokémon type id -> {area id: share of visits}. A type sends this share of visits to
-# its favored area(s) and splits the rest evenly across every other area. A dual type averages
-# its two types' tables, and areas the player can't enter yet are skipped.
-_FAVORED_AREA_SHARE: dict[int, dict[str, float]] = {
-    0:  {"9": 0.50},             # Normal: Dream Park (estimate)
-    1:  {"6": 0.50},             # Fighting: Rugged Mountain
-    2:  {"5": 0.70},             # Flying: Windswept Sky
-    3:  {"3": 0.50},             # Poison: Pleasant Forest
-    4:  {"6": 0.35, "8": 0.35},  # Ground: Rugged Mountain, Icy Cave
-    5:  {"6": 0.35, "8": 0.35},  # Rock: Rugged Mountain, Icy Cave
-    6:  {"3": 0.50},             # Bug: Pleasant Forest
-    7:  {"7": 0.70},             # Ghost: Spooky Manor
-    8:  {"6": 0.35, "8": 0.40},  # Steel: Rugged Mountain, Icy Cave
-    9:  {"6": 0.50},             # Fire: Rugged Mountain
-    10: {"4": 0.70},             # Water: Sparkling Sea
-    11: {"3": 0.70},             # Grass: Pleasant Forest
-    12: {"3": 0.50},             # Electric: Pleasant Forest
-    13: {"7": 0.50},             # Psychic: Spooky Manor
-    14: {"8": 0.70},             # Ice: Icy Cave
-    15: {},                      # Dragon: no preference
-    16: {"7": 0.50},             # Dark: Spooky Manor
+# Tucked-in Pokémon type id -> {area id: how much more often it comes up}. Since June 2012 the type makes some areas
+# "very likely" and others "more likely than usual", and a dual type gets the bonus of both its types (Pokémon guidebook
+# of 2012-08-11, quoted at https://w.atwiki.jp/pkmnbw2/pages/25.html). No source has numbers, so these are ours: an area
+# has a weight of 1, plus these. They are kept low enough that every open area still turns up regularly.
+_VERY_LIKELY, _MORE_LIKELY = 2, 1
+_AREA_BONUS: dict[int, dict[str, int]] = {
+    0:  {"9": _MORE_LIKELY},                      # Normal: Dream Park
+    1:  {"6": _MORE_LIKELY},                      # Fighting: Rugged Mountain
+    2:  {"5": _VERY_LIKELY},                      # Flying: Windswept Sky
+    3:  {"3": _MORE_LIKELY},                      # Poison: Pleasant Forest
+    4:  {"6": _VERY_LIKELY, "8": _MORE_LIKELY},   # Ground: Rugged Mountain, Icy Cave
+    5:  {"6": _MORE_LIKELY, "8": _MORE_LIKELY},   # Rock: Rugged Mountain, Icy Cave
+    6:  {"3": _MORE_LIKELY},                      # Bug: Pleasant Forest
+    7:  {"7": _VERY_LIKELY},                      # Ghost: Spooky Manor
+    8:  {"6": _MORE_LIKELY, "8": _MORE_LIKELY},   # Steel: Rugged Mountain, Icy Cave
+    9:  {"6": _MORE_LIKELY},                      # Fire: Rugged Mountain
+    10: {"4": _VERY_LIKELY},                      # Water: Sparkling Sea
+    11: {"3": _VERY_LIKELY},                      # Grass: Pleasant Forest
+    12: {"3": _MORE_LIKELY},                      # Electric: Pleasant Forest
+    13: {"7": _MORE_LIKELY},                      # Psychic: Spooky Manor
+    14: {"8": _VERY_LIKELY},                      # Ice: Icy Cave
+    15: {},                                       # Dragon: no preference
+    16: {"7": _MORE_LIKELY},                      # Dark: Spooky Manor
 }
 
 
@@ -92,16 +94,17 @@ def _pokemon_fields(content: dict) -> dict:
     }
 
 
-def _area_weights(type_ids: Sequence[int | None], area_ids: Sequence[str]) -> dict[str, float]:
-    """Chance of each area (summing to 1) for a tucked-in Pokémon of these types. See _FAVORED_AREA_SHARE."""
-    types = list(dict.fromkeys(t for t in type_ids if t is not None))  # a mono-type has type1 == type2
-    weights = dict.fromkeys(area_ids, 0.0)
-    for type_id in types:
-        favored = {a: share for a, share in _FAVORED_AREA_SHARE[type_id].items() if a in weights}
-        rest = (1 - sum(favored.values())) / (len(area_ids) - len(favored))
-        for area_id in area_ids:
-            weights[area_id] += favored.get(area_id, rest) / len(types)
-    return weights
+def _open_areas(player: Member, game_key: str) -> list[str]:
+    """Return the area IDs (3-9) the player has the Dream Points and Badges for."""
+    points, badges = player["experiment_point"], player["player_badge_num"] or 0
+    return [area_id for area_id, unlock in _UNLOCKS.items()
+            if points >= unlock["req_points"][game_key] and badges >= unlock["req_badges"][game_key]]
+
+
+def _area_weights(type_ids: Sequence[int | None], area_ids: Sequence[str]) -> dict[str, int]:
+    """Weight of each of these areas for a tucked-in Pokémon of these types. See _AREA_BONUS."""
+    types = {t for t in type_ids if t is not None}  # a mono-type has type1 == type2
+    return {area_id: 1 + sum(_AREA_BONUS[t].get(area_id, 0) for t in types) for area_id in area_ids}
 
 
 def _pick_area(player: Member, game_key: str) -> str:
@@ -109,13 +112,8 @@ def _pick_area(player: Member, game_key: str) -> str:
 
     The pick is weighted by the tucked-in Pokémon's types.
     """
-    points, badges = player["experiment_point"], player["player_badge_num"] or 0
-    island_areas = list(_UNLOCKS)
-    weights = _area_weights([player["type1"], player["type2"]], island_areas)
-    areas = [area_id for area_id in island_areas
-             if points >= _UNLOCKS[area_id]["req_points"][game_key]
-             and badges >= _UNLOCKS[area_id]["req_badges"][game_key]]
-    return _weighted_choice(areas, [weights[area_id] for area_id in areas])
+    weights = _area_weights([player["type1"], player["type2"]], _open_areas(player, game_key))
+    return _weighted_choice(list(weights), list(weights.values()))
 
 
 def _pick_content(slot: dict) -> dict:

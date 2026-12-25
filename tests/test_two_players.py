@@ -203,6 +203,27 @@ def test_watering_a_friends_garden(players) -> None:
     assert print_["water_flag"]
 
 
+def test_a_growing_dry_plant_of_a_friend_can_be_watered_and_a_ripe_one_never_looks_dry(players) -> None:
+    """pdw_farm.swf lets a visitor water a plant that still grows once its soil is at 70 or less, and shows such soil as dry."""
+    ash, gary = players
+    now, hour = int(time.time()), 3600
+
+    def plant(rows: list[dict]) -> None:
+        for row, hours in zip(rows, (10, 200), strict=False):  # a Cheri Berry grows for 18 hours
+            row.update(pokeitem_id=CHERI, dirt_hp=100, kinomi_state=0, berry_hp=5, planted_at=now - hours * hour,
+                       updated_at=now - hours * hour, watered_at=now - hours * hour)
+
+    db.update_rows("garden_plots", ash.gscd, plant)
+    growing, ripe = gary.get("pdw.croft.friend_croft_list", member_savedata_id=ash.id)["croft_list"][:2]
+    assert growing["kinomi_state"] < 4 and growing["dirt_hp"] <= 70
+    assert ripe["kinomi_state"] == 4 and ripe["dirt_hp"] == 100
+    assert [row["dirt_hp"] for row in db.read_rows("garden_plots", ash.gscd)][1] < 70  # only shown, not watered
+
+    answer = gary.post("pdw.croft.friend_kinomi_watering", member_savedata_id=ash.id, my_croft_id=growing["my_croft_id"])
+    assert answer["croft_list"][0]["dirt_hp"] == 100
+    assert ash.get("pdw.croft.my_croft_list")["croft_list"][0]["dirt_hp"] == 100  # the owner sees it too
+
+
 # ---- Dream Pals ----
 
 def test_dream_pal_request_accept_and_delete(players) -> None:

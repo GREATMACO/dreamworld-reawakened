@@ -15,12 +15,16 @@ working behind the island, more with each round played. So game.removed_all, whi
 """
 import struct
 import zlib
+from collections.abc import Callable
+from itertools import pairwise
 
 from utils.patching.return_home import _Abc, _end_of_u30, _grown_pool, _Pools, _Reader, _u30
 
 _DO_ABC_TAGS = {72, 82}
 _CALL_PROPERTY, _CALL_PROP_VOID = 0x46, 0x4F
 _LOOKUP_SWITCH = 0x1B
+_PUSH_TRUE, _PUSH_FALSE = 0x26, 0x27
+_SET_PROPERTY = {0x61, 0x68}  # setproperty, initproperty
 _ENTRY = b"\xd0\x30"  # getlocal_0, pushscope
 _JUMPS = {0x0C, 0x0D, 0x0E, 0x0F, 0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1A}
 
@@ -199,8 +203,37 @@ def _local_name(abc: _Abc, multiname: int) -> str:
     return abc.strings[parts[0]] if kind in (0x09, 0x0E) else ""  # Multiname: name, namespace set
 
 
+def _uncached_abc(data: bytes) -> bytes:
+    """Turn every `object.cacheAsBitmap = true` into `= false`."""
+    abc = _Abc(data)
+    caches = {i for i in range(1, len(abc.multinames)) if _local_name(abc, i) == "cacheAsBitmap"}
+    out = bytearray(data)
+    for _stack_start, _stack_end, length_start, code_end in abc.bodies.values() if caches else ():
+        code_start = _end_of_u30(data, length_start)
+        code = data[code_start:code_end]
+        spans = _instructions(code)
+        for (value, _), (start, _end) in pairwise(spans):
+            if code[value] == _PUSH_TRUE and code[start] in _SET_PROPERTY and _Reader(code, start + 1).u30() in caches:
+                out[code_start + value] = _PUSH_FALSE
+    return bytes(out)
+
+
+def drop_bitmap_caches(swf: bytes) -> bytes:
+    """Return the SWF without cacheAsBitmap. Raise ValueError if it can't be read.
+
+    It made Flash draw a still object once. Ruffle draws such an object into a picture of its own again whenever anything in
+    it changes, also far outside the screen. The gem game does that for each of its twinkling gems, on every frame.
+    """
+    return _patch_abc(swf, _uncached_abc)
+
+
 def guard_gotos(swf: bytes) -> bytes:
     """Return the SWF with every gotoAndStop() call guarded. Raise ValueError if it can't be read."""
+    return _patch_abc(swf, _guard_abc)
+
+
+def _patch_abc(swf: bytes, patch: Callable[[bytes], bytes]) -> bytes:
+    """Return the SWF with `patch` applied to each of its ABC blocks."""
     signature, version = swf[:3], swf[3:4]
     if signature not in (b"CWS", b"FWS"):
         raise ValueError(f"unsupported SWF signature {signature!r}")
@@ -218,7 +251,7 @@ def guard_gotos(swf: bytes) -> bytes:
         if code in _DO_ABC_TAGS:
             payload = body[start:start + size]
             abc_start = payload.index(0, 4) + 1 if code == 82 else 0  # flags, name
-            guarded = payload[:abc_start] + _guard_abc(payload[abc_start:])
+            guarded = payload[:abc_start] + patch(payload[abc_start:])
             if guarded != payload:
                 changed = True
                 tag = struct.pack("<HI", code << 6 | 0x3F, len(guarded)) + guarded

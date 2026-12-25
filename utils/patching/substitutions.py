@@ -134,10 +134,26 @@ window.RufflePlayer = window.RufflePlayer || {};
     if (asked && choices[name].indexOf(asked) >= 0) { config[keys[name]] = asked; }
   }
   window.RufflePlayer.config = $.extend({}, window.RufflePlayer.config, config);
-  // Ruffle never frees a SWF it unloaded (ruffle-rs/ruffle#24864, #24918): every screen change adds memory
-  // and per-frame work, with or without mini games. Only a reload frees it, so the page reloads when the player
-  // confirms "return home" (no adventure is cut off); ?rl=N reloads on every Nth return only, ?rl=0 turns it
-  // off, ?rl=reset goes back to 1.
+  // Ruffle never frees a SWF it unloaded (ruffle-rs/ruffle#24864, #24918), only a reload does. swf_patches.py keeps the
+  // rest small, so this is needed after about ten adventures only: when the player confirms "return home" and
+  // Ruffle has taken more memory than MEMORY_LIMIT. If its memory can't be read, every 8th return stands for that.
+  // ?rl=N reloads on every Nth return instead, ?rl=0 never does, ?rl=reset goes back.
+  // Up to 976 MB the island keeps its speed on a PC slowed down to a quarter; above that it has not been measured.
+  var MEMORY_LIMIT = (/Android|iPhone|iPad|Mobile/.test(navigator.userAgent) ? 700 : 1000) * 1048576;
+  var memory = null;
+  if (window.WebAssembly) {
+    ['instantiate', 'instantiateStreaming'].forEach(function(name) {
+      var original = WebAssembly[name];
+      if (!original) { return; }
+      WebAssembly[name] = function() {
+        return original.apply(WebAssembly, arguments).then(function(result) {
+          var exported = (result.instance || result).exports;
+          if (exported && exported.memory) { memory = exported.memory; }
+          return result;
+        });
+      };
+    });
+  }
   var valid = /^(1?\\d|20)$/;
   var asked = (location.search.match(/[?&]rl=(\\w+)/) || [])[1];
   try {
@@ -145,15 +161,29 @@ window.RufflePlayer = window.RufflePlayer || {};
     else if (valid.test(asked || '')) { store.setItem('dw_rl', asked); }
     else { asked = store.getItem('dw_rl'); }
   } catch (e) {}
-  var reloadAfter = valid.test(asked || '') ? parseInt(asked, 10) : 1;
+  var reloadAfter = valid.test(asked || '') ? parseInt(asked, 10) : null;
   var returns = 0, tried = false;
+  function memoryIsFull() {
+    returns++;
+    if (reloadAfter !== null) { return reloadAfter > 0 && returns >= reloadAfter; }
+    return memory ? memory.buffer.byteLength > MEMORY_LIMIT : returns >= 8;
+  }
+  // pdw_main.swf asks this before it plays the intro: not again after a reload of our own
+  window.dsdSkipOpening = function() {
+    try {
+      var skip = sessionStorage.getItem('dw_skip_opening') === '1';
+      sessionStorage.removeItem('dw_skip_opening');
+      return skip;
+    } catch (e) { return false; }
+  };
   // The home popup calls this on "Yes"; goHome is the island's own way home.
   window.dsdGoHome = function(goHome) {
-    if (!reloadAfter || tried || ++returns < reloadAfter) { goHome(); return; }
+    if (tried || !memoryIsFull()) { goHome(); return; }
     var reload = function() {
       tried = true;  // one attempt: if the reload fails, the next "Yes" just goes home
       // the site asks "leave this page?" while the game runs (pdw_alert.js); this reload is ours
       window.onbeforeunload = null;
+      try { sessionStorage.setItem('dw_skip_opening', '1'); } catch (e) {}
       location.reload();
     };
     // after the 1 hour play window a reload would lock the player out for the rest of the 20 hours
@@ -182,7 +212,7 @@ window.RufflePlayer = window.RufflePlayer || {};
       frames++;
       var now = Date.now();
       if (now - last >= 1000) {
-        box.textContent = Math.round(frames * 1000 / (now - last)) + ' fps | q=' + config.quality + ' r=' + (config.preferredRenderer || 'auto') + ' dpr=' + window.devicePixelRatio + ' reload=' + (reloadAfter || 'off');
+        box.textContent = Math.round(frames * 1000 / (now - last)) + ' fps | q=' + config.quality + ' r=' + (config.preferredRenderer || 'auto') + ' dpr=' + window.devicePixelRatio + ' reload=' + (reloadAfter === null ? 'auto' : reloadAfter || 'off') + (memory ? ' ' + Math.round(memory.buffer.byteLength / 1048576) + ' MB' : '');
         frames = 0; last = now;
       }
       window.requestAnimationFrame(tick);
@@ -213,6 +243,7 @@ _CONNECTION_GUARD_JS = b"""\
       tries++;
       return send.call(window, resource, options).then(function(response) {
         if (response.headers.get('X-Logged-Out')) { return leave('/error/logout_error/'); }
+        if (response.headers.get('X-Time-Over')) { return leave('/'); }  // the start page says when the next visit is
         if (response.status >= 502 && response.status <= 504) {
           if (reads && tries < TRIES) { return again(); }
           return call ? leave('/error.php?code=' + response.status) : response;

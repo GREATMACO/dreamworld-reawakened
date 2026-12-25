@@ -6,7 +6,16 @@ import pytest
 
 from config import ROOT_DIR
 from utils import assets
-from utils.patching.frame_guard import _JUMPS, _guard_abc, _guard_body, _instructions, _read_s24, _s24, guard_gotos
+from utils.patching.frame_guard import (
+    _JUMPS,
+    _guard_abc,
+    _guard_body,
+    _instructions,
+    _read_s24,
+    _s24,
+    drop_bitmap_caches,
+    guard_gotos,
+)
 from utils.patching.return_home import _Abc, _end_of_u30, rewrite_abc
 
 NAMES = {"MovieClip": 1, "currentFrame": 2, "stop": 3}
@@ -120,5 +129,24 @@ def test_an_unreadable_mini_game_is_served_as_it_is(tmp_path: Path) -> None:
 
 def test_the_island_stops_a_closed_game() -> None:
     body = zlib.decompress((ROOT_DIR / "patches" / "pdw_island.patched.swf").read_bytes()[8:])
-    assert b"stopTree" in body
+    assert b"discardTree" in body
     assert b"stopImmediatePropagation" not in body  # in Ruffle it would silence every mini game opened later
+
+
+GEM_GAME = ROOT_DIR / "dreamworld_assets" / "shared.pokemon-gl.com" / "src/swf/pdw/assets/game/game8.swf"
+
+
+@pytest.mark.skipif(not GEM_GAME.exists(), reason="the assets are a submodule")
+def test_the_gem_game_draws_no_bitmap_caches() -> None:
+    """Ruffle drew every gem of the map into a picture of its own on every frame."""
+    swf = GEM_GAME.read_bytes()
+    before, after = (zlib.decompress(data[8:]) for data in (swf, drop_bitmap_caches(swf)))
+    changed = [(old, new) for old, new in zip(before, after, strict=True) if old != new]
+    assert changed == [(0x26, 0x27)] * 16  # pushtrue became pushfalse, nothing else moved
+    served = assets.read_and_patch(GEM_GAME)
+    assert drop_bitmap_caches(served) == served
+
+
+def test_other_swfs_stay_as_they_are() -> None:
+    plain = [swf for swf in (path.read_bytes() for path in SAMPLES) if b"cacheAsBitmap" not in zlib.decompress(swf[8:])]
+    assert plain and all(drop_bitmap_caches(swf) == swf for swf in plain)

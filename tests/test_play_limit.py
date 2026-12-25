@@ -129,3 +129,38 @@ def test_keep_does_not_carry_into_a_new_session() -> None:
     assert player.start() == 200
     point, visits = _progress(player)
     assert point == 0 and visits >= 10
+
+
+# After 1 hour and 5 minutes the player has to leave. The SWFs show that dialog; the server stops whoever they miss.
+OVER = SECONDS_PER_HOUR + 6 * 60
+
+
+def _get(player: Player, call: str):
+    return player.client.get("/api/", query_string={"p": call})
+
+
+@pytest.mark.parametrize("call", ["pdw.dreamland.top", "pdw.home.my_island", "pdw.home.my_island_area", "pdw.home.friend_island"])
+def test_no_new_screen_opens_when_the_play_time_is_over(call: str) -> None:
+    answer = _get(Player(OVER), call)
+    assert answer.get_json() == {"error": {"code": 403, "details": {"is_pdw_timeout": 1}}}  # bfp.common.Connection leaves
+    assert answer.headers["X-Time-Over"] == "1"  # the page leaves for the SWFs with an older Connection
+
+
+@pytest.mark.parametrize("ago", [None, 0, SECONDS_PER_HOUR - 5, SECONDS_PER_HOUR + 4 * 60, SECONDS_PER_HOUR + 5 * 60 + 10])
+def test_the_five_extra_minutes_are_free(ago: int | None) -> None:
+    """The original warned every minute after the hour and closed at 1:05."""
+    assert not save_data.is_play_time_over(Player(ago).gscd)
+
+
+def test_leaving_still_works_when_the_play_time_is_over() -> None:
+    player = Player(OVER)
+    db.update(player.gscd, "game_sync", lambda data: data.update(items=[], encounters=[]))
+    for call in ("pdw.home.board_pokemon_list", "pdw.item.item_list", "pdw.home.pdw_end"):  # "Exit and prepare to wake up"
+        answer = _get(player, call)
+        assert answer.status_code == 200 and "X-Time-Over" not in answer.headers, call
+    assert save_data.read_member(player.gscd)["play_status"] == 3
+
+
+def test_an_empty_time_limit_never_ends_the_play_time(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(pgl_top, "DISABLE_PLAY_TIME_LIMIT", True)
+    assert "X-Time-Over" not in _get(Player(OVER), "pdw.home.my_island_area").headers

@@ -5,6 +5,7 @@ import pytest
 
 from utils.patching import SWF_PATHS
 from utils.patching.ffdec import _patched_path
+from utils.patching.swf_patches import INSERTIONS
 
 
 def swf_body(name: str) -> bytes:
@@ -35,3 +36,41 @@ def test_wrapped_texts_keep_their_letters() -> None:
 def test_font_ranges_survive_the_recompilation() -> None:
     """FontManager picks the font by this pattern; ffdec has to write its Korean range back unchanged."""
     assert "[ㄱ-ㅣ가-힝]+".encode() in swf_body("main.swf")
+
+
+@pytest.mark.parametrize(("name", "words"), [
+    ("main.swf", ["_hourEnd", "_warnings"]),  # the hour of play is measured with the clock, see _PDWEnterCheck_*
+    ("pdw_main.swf", ["discardTree", "dsdSkipOpening"]),  # a screen that was left has nothing to run; no intro after our reload
+    ("pdw_home.swf", ["discardTree", "dsdHomeScreens"]),  # the home keeps its screens
+    ("pdw_island.swf", ["discardTree", "dsdAreas",  # one copy of an area's pictures
+                        "restScenes", "prepareRest",  # scenes that are not on the screen are taken apart
+                        "hideFarObjects"]),  # the gem game's level
+])
+def test_the_screens_do_not_pile_up(name: str, words: list[str]) -> None:
+    """Every trip to the island left more to run and to remember, until a reload was needed after each of them."""
+    body = swf_body(name)
+    for word in words:
+        assert word.encode() in body, word
+
+
+def test_pokemon_rest_while_nobody_sees_them() -> None:
+    """Every Pokemon that was left kept moving by script, a few more after each trip, see _PokemonAnimator_play_patch."""
+    body = swf_body("poke.swf")
+    for word in ("wanted", "startFrame", "addedToStageHandler", "removedFromStageHandler"):
+        assert word.encode() in body, word
+    animators = {insertion.class_path for insertion in INSERTIONS["poke.swf"] if insertion.class_path.endswith("PokemonAnimator")}
+    assert len(animators) == 2  # poke.swf has the renderer twice
+
+
+def test_time_is_up_replaces_an_open_warning() -> None:
+    """The exit dialog waited behind the warning for as long as nobody clicked, see _PDW_exitAlert_patch."""
+    exits = [insertion for insertion in INSERTIONS["pdw.swf"] if "PDW_EXIT_ALERT" in insertion.old]
+    assert len(exits) == 2 and all("closeNotificationAlertSleep" in insertion.replacement for insertion in exits)
+
+
+def test_every_patched_class_is_in_its_swf() -> None:
+    """patches/*.patched.swf are made by ffdec and committed; each class a patch touches has to be in there."""
+    for name, insertions in INSERTIONS.items():
+        body = swf_body(name)
+        for class_name in {insertion.class_path.rsplit(".", 1)[-1] for insertion in insertions}:
+            assert class_name.encode() in body, (name, class_name)
