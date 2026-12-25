@@ -579,6 +579,11 @@ _sceneData_template_patch = dedent("""\
         return this._template;
     }
 
+    public function get onStage() : Boolean
+    {
+        return this._template != null && this._template.stage != null;
+    }
+
     public function rest() : void
     {
         if(this._template && (this.canRest || this.encountType == TYPE_FREEAREA))
@@ -668,10 +673,14 @@ _courseData_restScenes_patch = dedent("""\
     public function remove() : void
 """)
 
+# The island closes before it fades out, so the scene on the stage has to stay; changeScene() of pdw_main.swf takes it apart.
 _courseData_remove_patch = dedent("""\
-    this.main_course_list[i].onWake = null;
-    this.main_course_list[i].templateClass = null;
-    this.main_course_list[i].close();
+    if(!this.main_course_list[i].onStage)
+    {
+        this.main_course_list[i].onWake = null;
+        this.main_course_list[i].templateClass = null;
+        this.main_course_list[i].close();
+    }
     this.main_course_list[i] = null;
 """)
 
