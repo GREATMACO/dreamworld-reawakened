@@ -192,6 +192,44 @@ window.RufflePlayer = window.RufflePlayer || {};
 })();
 """
 
+# Some of the Dream World's SWFs ignore a failed call and show the loading wheel forever. Ruffle loads through fetch(), so
+# the page steps in: it repeats a read while the server restarts, and otherwise opens the site's own error pages.
+_CONNECTION_GUARD_JS = b"""\
+(function() {
+  var send = window.fetch, TRIES = 8, PAUSE = 2000;
+  if (!send || !/^\\/pdw\\//.test(location.pathname)) { return; }
+  function leave(page) {
+    window.onbeforeunload = null;  // the site asks "leave this page?" while the game runs
+    location.href = page;
+    return new Promise(function() {});
+  }
+  window.fetch = function(resource, options) {
+    var url = String((resource && resource.url) || resource);
+    var reads = ((options && options.method) || (resource && resource.method) || 'GET').toUpperCase() === 'GET';
+    var call = url.indexOf('/api/') >= 0, tries = 0;  // else a file: waited for as well, but no error page for it
+    if (!call && url.indexOf('/src/') < 0) { return send.call(window, resource, options); }
+    function again() { return new Promise(function(done) { setTimeout(done, PAUSE); }).then(attempt); }
+    function attempt() {
+      tries++;
+      return send.call(window, resource, options).then(function(response) {
+        if (response.headers.get('X-Logged-Out')) { return leave('/error/logout_error/'); }
+        if (response.status >= 502 && response.status <= 504) {
+          if (reads && tries < TRIES) { return again(); }
+          return call ? leave('/error.php?code=' + response.status) : response;
+        }
+        // the Treasure Chest has no answer to a server error either
+        if (response.status === 500 && /item_list/.test(decodeURIComponent(url))) { return leave('/error.php?code=500'); }
+        return response;
+      }, function(error) {
+        if (reads && tries < TRIES) { return again(); }
+        throw error;
+      });
+    }
+    return attempt();
+  };
+})();
+"""
+
 # The 2012 site has no sound on phones: it hides the volume slider there and loads mute.swf, which stores volume 0 for
 # good. Ruffle plays sound on phones, so they get the slider too, and a volume that mute.swf stored is forgotten once.
 _PHONE_SOUND_PATCHES = (
@@ -218,6 +256,8 @@ _PHONE_SOUND_PATCHES = (
 
 # On a phone the 1024 px wide page ends halfway down the screen. Held upright, the game now sits in the middle of the
 # free space and the footer at the bottom. The volume slider is bigger there, to be hit with a finger.
+# Held sideways, header and game are higher than the screen, and a swipe on the game does not scroll (Ruffle keeps the
+# touches), so there the game alone fills the screen. The max-height leaves tablets out, where everything fits.
 _PHONE_LAYOUT_CSS = b"""\
 @media (max-device-width: 900px) {
   #header-volume-swf { transform: scale(1.6); transform-origin: right center; }
@@ -229,6 +269,14 @@ _PHONE_LAYOUT_CSS = b"""\
   }
   #container:has(#flashcontent) #main {
     flex: 1; display: flex; flex-direction: column; justify-content: center; background: #fff;
+  }
+}
+@media (max-device-width: 1000px) and (orientation: landscape) and (max-height: 640px) {
+  body:has(#flashcontent) { overflow: hidden; }
+  body:has(#flashcontent) #gus, body:has(#flashcontent) #header, body:has(#flashcontent) #footer { display: none; }
+  #flashcontent {
+    position: fixed; inset: 0; margin: auto; aspect-ratio: 1003 / 528;
+    width: min(100vw, 100vh * 1003 / 528) !important; width: min(100vw, 100svh * 1003 / 528) !important; height: auto !important; box-shadow: 0 0 0 100vw #fff;
   }
 }
 """
@@ -246,7 +294,7 @@ def _file_subs(lang: str) -> dict[str, tuple[Substitution, ...]]:
             # settings on the live site; they are remembered in localStorage (?rq=reset clears).
             Substitution(
                 b"var PGL = function() {\n",
-                _RUFFLE_CONFIG_JS + b"\n"
+                _RUFFLE_CONFIG_JS + b"\n" + _CONNECTION_GUARD_JS + b"\n"
                 b"var PGL = function() {\n",
             ),
             Substitution(

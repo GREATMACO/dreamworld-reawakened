@@ -27,3 +27,10 @@ def test_the_layout_changes_on_phones_only() -> None:
     assert css.endswith(b"#wrapper {\n")
     assert css.lstrip().startswith(b"@media (max-device-width: 900px)")
     assert b"(orientation: portrait)" in css
+
+
+def test_held_sideways_only_the_game_is_on_the_screen() -> None:
+    css = patched("theme.css", b"#wrapper {\n").decode()
+    sideways = css[css.index("(orientation: landscape)"):]
+    assert "(max-height: 640px)" in sideways  # not on tablets
+    assert "#header" in sideways and "aspect-ratio: 1003 / 528" in sideways

@@ -143,7 +143,7 @@ def test_items_sent_to_the_game_leave_the_chest_and_come_back(players) -> None:
     assert ash.has(CHERI) == 2
     ash.post("pdw.item.item_delivery_update", **{"item_id[]": ""})
     assert ash.has(CHERI) == 5
-    ash.post("pdw.item.item_delivery_update", **{"item_id[0]": f"{CHERI}_99"})  # never more than the chest has
+    ash.post("pdw.item.item_delivery_update", **{"item_id[0]": f"{CHERI}_20"})  # never more than the chest has
     assert ash.get("pdw.item.item_list", status=2)["list"][0]["item_cnt"] == 5
 
 

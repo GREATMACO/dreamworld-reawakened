@@ -21,7 +21,7 @@ _LANG_SEGMENT = re.compile(rf"/({'|'.join(SUPPORTED_LANGUAGES)})/")
 
 # Text files get apply_substitutions before serving. Binary assets (images, fonts, etc.)
 # are served as-is.
-PATCHABLE_EXTENSIONS = {".js", ".html", ".css"}
+PATCHABLE_EXTENSIONS = {".js", ".html", ".css", ".php"}  # error.php is a plain page
 
 MINI_GAMES_DIR = "/src/swf/pdw/assets/game/"
 
@@ -52,7 +52,7 @@ def read_and_patch(file_path: Path) -> bytes:
 
 def serve_file(file_path: Path, *, per_visitor: bool = False) -> Response:
     """Return a response with the patched file and a content type guessed from its name."""
-    content_type, _ = mimetypes.guess_type(file_path)
+    content_type = "text/html" if file_path.suffix.lower() == ".php" else mimetypes.guess_type(file_path)[0]
     response = Response(read_and_patch(file_path), content_type=content_type or "application/octet-stream")
     if per_visitor or file_path.suffix.lower() in PATCHABLE_EXTENSIONS:
         response.headers["Cache-Control"] = "private, no-cache"

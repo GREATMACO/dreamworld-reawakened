@@ -323,7 +323,9 @@ def test_new_tuck_in_forgets_the_candidates_and_old_visit_tokens() -> None:
 
 def test_without_a_login_nothing_is_read_or_written() -> None:
     client = app.test_client()
-    assert client.get("/api/?p=pdw.dreamland.tree_top").get_json(force=True)["encount_list"] == []
+    answer = client.get("/api/?p=pdw.dreamland.tree_top")
+    assert answer.get_json(force=True)["error"]["details"] == {"is_session_timeout": "1"}  # "You are logged out"
+    assert answer.headers["X-Logged-Out"] == "1"
     response = client.post("/api/?p=pdw.dreamland.tree_offer", data="pokeitem_id=149&get_pokemon_id=1",
                            content_type="application/x-www-form-urlencoded")
     assert "error" in response.get_json(force=True)
@@ -362,3 +364,33 @@ def test_list_is_capped() -> None:
         kept = befriend.candidates()
     assert len(kept) == befriend.MAX_CANDIDATES
     assert kept[-1]["otoken"] == f"token{befriend.MAX_CANDIDATES + 4}"
+
+
+def test_a_second_tab_does_not_take_the_reward_from_the_first() -> None:
+    player = Player()
+    first, second = player.offered()[0], player.offered()[0]
+    assert player.clear(first)["pokemon"]["pokemon_no"] == first["pokemon"]["pokemon_no"]
+    assert player.clear(second)["pokemon"]["pokemon_no"] == second["pokemon"]["pokemon_no"]
+    assert len(player.candidates()) == 2
+    assert player.clear(first) is None and player.clear(second) is None  # each one pays once
+    third = player.offered()[0]
+    player.offered()
+    player.offered()
+    player.clear(third)
+    assert len(player.candidates()) == 2  # only the last two visits count
+
+
+def test_a_session_from_before_the_two_visits_still_pays() -> None:
+    player = Player()
+    obj = player.offered()[0]
+    with player.client.session_transaction() as session:
+        session["dreamland_otokens"] = session["dreamland_otokens"][-1]
+    assert player.clear(obj)["pokemon"]
+
+
+def test_two_visits_fit_into_the_cookie() -> None:
+    player = Player()
+    player.offered()
+    player.client.get("/api/", query_string={"p": "pdw.dreamland.top"})
+    cookie = player.client.get_cookie("session")
+    assert cookie is not None and len(cookie.value) < 3500  # browsers drop a cookie of more than 4096 bytes
