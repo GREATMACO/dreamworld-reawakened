@@ -108,7 +108,7 @@ Wi-Fi Competitions, and the battle and trade tabs of My Page (`api/stubs.py`). M
 (`utils/patching/substitutions.py`). The English Support page has its hover pictures (`utils/assets.py`).
 "Go to the special home." says that there is none, and wrapped texts no longer lose a letter to a Ruffle bug (`FontManager` in main.swf). "OK" on the Korean promise screen works (`pdw_opening.swf`).
 
-Modified 2026-12-25: the Dream World no longer shows the loading wheel forever when a call fails. It waits out a server restart, and a browser
+Modified 2026-12-25: the Dream World no longer shows the loading wheel forever when a call fails. It waits out a server restart (files as well), and a browser
 that was logged out elsewhere gets the site's "You are logged out" page (`utils/patching/substitutions.py`, `utils/assets.py`, `api/server.py`).
 A second tab no longer takes the mini game reward from the first (`api/pdw_dreamland.py`). On a phone held sideways the game alone fills the screen, because a swipe on it does not scroll (`utils/patching/substitutions.py`).
 

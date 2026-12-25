@@ -42,7 +42,10 @@ window.fetch({ url: url, method: method }).then(function (r) { finish(r.status);
     (READ, ["out"], "GET", ["page /error/logout_error/", 1]),
     (READ, [500], "GET", [500, 1]),  # these SWFs answer it themselves
     (CHEST, [500], "GET", ["page /error.php?code=500", 1]),
-    ("/src/swf/x.swf", [502], "GET", [502, 1]),
+    ("/src/swf/x.swf", ["offline", 502, 200], "GET", [200, 3]),
+    ("/src/swf/x.swf", [502], "GET", [502, 8]),
+    ("/src/swf/x.swf", [404], "GET", [404, 1]),
+    ("https://fonts.example/x", [502], "GET", [502, 1]),
 ])
 def test_failed_calls(url: str, answers: list, method: str, expected: list) -> None:
     assert _call(url, answers, method) == expected

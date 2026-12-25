@@ -206,15 +206,16 @@ _CONNECTION_GUARD_JS = b"""\
   window.fetch = function(resource, options) {
     var url = String((resource && resource.url) || resource);
     var reads = ((options && options.method) || (resource && resource.method) || 'GET').toUpperCase() === 'GET';
-    if (url.indexOf('/api/') < 0) { return send.call(window, resource, options); }
-    var tries = 0;
+    var call = url.indexOf('/api/') >= 0, tries = 0;  // else a file: waited for as well, but no error page for it
+    if (!call && url.indexOf('/src/') < 0) { return send.call(window, resource, options); }
     function again() { return new Promise(function(done) { setTimeout(done, PAUSE); }).then(attempt); }
     function attempt() {
       tries++;
       return send.call(window, resource, options).then(function(response) {
         if (response.headers.get('X-Logged-Out')) { return leave('/error/logout_error/'); }
         if (response.status >= 502 && response.status <= 504) {
-          return reads && tries < TRIES ? again() : leave('/error.php?code=' + response.status);
+          if (reads && tries < TRIES) { return again(); }
+          return call ? leave('/error.php?code=' + response.status) : response;
         }
         // the Treasure Chest has no answer to a server error either
         if (response.status === 500 && /item_list/.test(decodeURIComponent(url))) { return leave('/error.php?code=500'); }
