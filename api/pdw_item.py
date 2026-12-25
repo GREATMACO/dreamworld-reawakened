@@ -24,6 +24,9 @@ class ItemKind(IntEnum):
 ENTRALINK_QUEUE_STATUS = 2  # status: list the Entralink queue instead of the chest
 DEFAULT_SORT_KEY = 3
 DEFAULT_ROWCOUNT = 9999
+# The Treasure Chest offers no more than this. The game takes 20 kinds and reads each count from one byte.
+MAX_SENT_KINDS = 20
+MAX_SENT_OF_A_KIND = 20
 
 # sort_key -> (sort key, newest first?)
 SORT_KEYS: dict[int, tuple[Callable[[ChestItem], Any], bool]] = {
@@ -75,9 +78,11 @@ def parse_delivery_queue(query: Query) -> dict[int, int]:
     for key, value in query.items():
         if key.startswith("item_id") and value:
             item_id, count = value.split("_")
-            if int(count) < 0:  # the chest would gain what the queue "loses"
+            if not 0 <= int(count) <= MAX_SENT_OF_A_KIND:  # below 0 the chest would gain what the queue "loses"
                 raise ValueError(f"Can't send {count} of item {item_id}")
             queue[int(item_id)] = int(count)
+    if len(queue) > MAX_SENT_KINDS:
+        raise ValueError(f"Can't send {len(queue)} kinds of items")
     return queue
 
 

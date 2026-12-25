@@ -376,7 +376,8 @@ def test_a_second_tab_does_not_take_the_reward_from_the_first() -> None:
     third = player.offered()[0]
     player.offered()
     player.offered()
-    assert player.clear(third) is None  # only the last two visits count
+    player.clear(third)
+    assert len(player.candidates()) == 2  # only the last two visits count
 
 
 def test_a_session_from_before_the_two_visits_still_pays() -> None:
