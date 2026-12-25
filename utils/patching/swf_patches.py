@@ -547,8 +547,9 @@ _courseData_templateLoaded_patch = dedent("""\
     bfp.PDWBridge["dsdAreas"][this.templateUrl] = this.template_loader;
 """)
 
-# An island has about 15 scenes, of which only one is on the stage, so the others have to be taken apart by the island. Its
-# sparkles (8 for each item) and rustling objects start their animation again and again: they end with their scene.
+# An island has about 15 scenes, of which only one is on the stage, so the others have to be taken apart by the island.
+# Entering a scene with an item adds 8 sparkles that start their animation again and again, also after the scene was left,
+# so walking to and fro made the island and every mini game slower. They go when their scene is not on the stage any more.
 _courseData_remove_patch = dedent("""\
     if(this.main_course_list[i].template)
     {
@@ -569,8 +570,12 @@ _encountMotion_rustle_patch = dedent("""\
 _encountMotion_star_patch = dedent("""\
     private function motionStar(mc:*, delaytime:*, backarea:*, scale:*) : *
     {
-        if(!mc.parent)
+        if(!mc.stage)
         {
+            if(mc.parent)
+            {
+                mc.parent.removeChild(mc);
+            }
             return;
         }
 """)
