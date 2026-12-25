@@ -53,6 +53,15 @@ def test_the_screens_do_not_pile_up(name: str, words: list[str]) -> None:
         assert word.encode() in body, word
 
 
+def test_pokemon_rest_while_nobody_sees_them() -> None:
+    """Every Pokemon that was left kept moving by script, a few more after each trip, see _PokemonAnimator_play_patch."""
+    body = swf_body("poke.swf")
+    for word in ("wanted", "startFrame", "addedToStageHandler", "removedFromStageHandler"):
+        assert word.encode() in body, word
+    animators = {insertion.class_path for insertion in INSERTIONS["poke.swf"] if insertion.class_path.endswith("PokemonAnimator")}
+    assert len(animators) == 2  # poke.swf has the renderer twice
+
+
 def test_time_is_up_replaces_an_open_warning() -> None:
     """The exit dialog waited behind the warning for as long as nobody clicked, see _PDW_exitAlert_patch."""
     exits = [insertion for insertion in INSERTIONS["pdw.swf"] if "PDW_EXIT_ALERT" in insertion.old]

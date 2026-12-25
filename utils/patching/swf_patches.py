@@ -184,6 +184,68 @@ _PokemonRenderer_imageLoaderCompleteHandler_patch = dedent("""\
     }
     this.imageLoader.alpha = 0;""")
 
+# A Pokemon moves by script: two endless animators each, for the body and its shadow. Nobody stopped them when a screen was
+# left, so every trip to the island left the Pokemon of the Share Shelf, the garden field and the island moving for good.
+# They rest now while the Pokemon is not on the stage.
+_PokemonAnimator_stage_patch = dedent("""\
+    this.speed = parseFloat(param3.speed.toString() || "1");
+    this.target1.addEventListener(Event.ADDED_TO_STAGE,this.addedToStageHandler);
+    this.target1.addEventListener(Event.REMOVED_FROM_STAGE,this.removedFromStageHandler);
+""")
+
+_PokemonAnimator_fields_patch = dedent("""\
+    private var animator2:Animator;
+
+    private var wanted:Boolean = false;
+
+    private var startFrame:int = 0;
+""")
+
+_PokemonAnimator_play_patch = dedent("""\
+    private function addedToStageHandler(param1:Event) : void
+    {
+        if(this.wanted)
+        {
+            this.play(this.startFrame);
+        }
+    }
+
+    private function removedFromStageHandler(param1:Event) : void
+    {
+        var wasWanted:Boolean = this.wanted;
+        this.stop();
+        this.wanted = wasWanted;
+    }
+
+    public function play(param1:int = 0) : void
+    {
+        this.stop();
+        this.wanted = true;
+        this.startFrame = param1;
+        if(!this.target1.stage)
+        {
+            return;
+        }
+        this.motion = this.motion || PokemonMotion.getMotion(this.type,this.scale,this.speed);
+        this.animator1 = this.animator1 || new Animator(this.motion,this.target1);
+        this.animator1.repeatCount = 0;
+        this.animator1.play(param1);
+        this.animator2 = this.animator2 || new Animator(this.motion,this.target2);
+        this.animator2.repeatCount = 0;
+        this.animator2.play(param1);
+        this.animator1.addEventListener(MotionEvent.MOTION_END,this.motionEndHandler);
+    }
+""")
+
+_PokemonAnimator_stop_patch = dedent("""\
+    public function stop() : void
+    {
+        this.wanted = false;
+""")
+
+# ffdec writes this attribute in a way it can't read again
+_PokemonAnimator_centerFrame_patch = "return parseInt(this.motion.@_loc1_::standardFrame);"
+
 _IPokemonRenderer_load_patch = "function load(param1:int, param2:int, param3:Number = 1, shiny:Boolean = false) : void;"
 _IPokemonRenderer_loadToArea_patch = "function loadToArea(param1:int, param2:int, param3:Number, param4:Number, param5:Boolean = true, shiny:Boolean = false) : void;"
 _IPokemonRenderer_loadToScene_patch = "function loadToScene(param1:int, param2:int, param3:String, shiny:Boolean = false) : void;"
@@ -874,7 +936,13 @@ def _pokemon_renderer_patches(package: str) -> tuple[Insertion, ...]:
     """poke.swf has the renderer twice, in com.pokemon_gl.pdw and com.pokemon_gl.pdw2."""
     renderer = f"com.pokemon_gl.{package}.display.PokemonRenderer"
     interface = f"com.pokemon_gl.{package}.display.IPokemonRenderer"
+    animator = f"com.pokemon_gl.{package}.display.PokemonAnimator"
     return (
+        Insertion(animator, 'this.speed = parseFloat(param3.speed.toString() || "1");', _PokemonAnimator_stage_patch),
+        Insertion(animator, "private var animator2:Animator;", _PokemonAnimator_fields_patch),
+        Insertion(animator, "public function play(param1:int = 0) : void", _PokemonAnimator_play_patch, block=True),
+        Insertion(animator, "return parseInt(this.motion._loc1_::@standardFrame);", _PokemonAnimator_centerFrame_patch),
+        Insertion(animator, "public function stop() : void\n{", _PokemonAnimator_stop_patch),
         Insertion(renderer, "this.imageLoader.alpha = 0;", _PokemonRenderer_imageLoaderCompleteHandler_patch),
         Insertion(renderer, "var number:int = param1;", _PokemonRenderer_number_decl_patch, count=4),
         Insertion(renderer, "this.param = pokemonParams.pokemons.pokemon.(@number == number)[form];",
