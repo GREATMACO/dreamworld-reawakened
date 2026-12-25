@@ -282,6 +282,10 @@ class CropManager(_RowsManager):
                     "desc2":     desc2,
                     "desc3":     desc3,
                 })
+                # A ripe plant needs no water and can't be watered (the original rule). Its soil stays as dry as it was, but
+                # shown like that it looks thirsty and a visitor clicks on it in vain, so it is shown as wet.
+                if plot.get("kinomi_state") == self.GROWTH_STAGES:
+                    plot["dirt_hp"] = self.FULL_DIRT_HP
         return stored
 
     def fetch_plot_by_id(self, my_croft_id: int) -> Plot:

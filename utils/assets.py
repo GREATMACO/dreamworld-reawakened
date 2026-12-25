@@ -10,7 +10,7 @@ from flask import Response, current_app, request
 
 from config import ROOT_DIR, SUPPORTED_LANGUAGES
 from utils.language import current_language
-from utils.patching import apply_substitutions, guard_gotos
+from utils.patching import apply_substitutions, drop_bitmap_caches, guard_gotos
 
 logger = logging.getLogger(__name__)
 
@@ -24,6 +24,7 @@ _LANG_SEGMENT = re.compile(rf"/({'|'.join(SUPPORTED_LANGUAGES)})/")
 PATCHABLE_EXTENSIONS = {".js", ".html", ".css", ".php"}  # error.php is a plain page
 
 MINI_GAMES_DIR = "/src/swf/pdw/assets/game/"
+GEM_GAME = "game8.swf"
 
 
 @lru_cache(maxsize=12)
@@ -31,7 +32,8 @@ def _guarded_mini_game(file_path: Path) -> bytes:
     """Return a mini game SWF without its needless gotoAndStop() calls. This takes up to a second, so it is kept."""
     data = file_path.read_bytes()
     try:
-        return guard_gotos(data)
+        data = guard_gotos(data)
+        return drop_bitmap_caches(data) if file_path.name == GEM_GAME else data
     except (ValueError, IndexError, KeyError):  # the game still runs unpatched, only slower
         logger.exception("Could not patch %s", file_path.name)
         return data

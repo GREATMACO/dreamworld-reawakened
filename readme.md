@@ -88,7 +88,7 @@ patched on the bytecode for it (`utils/patching/return_home.py`, `utils/patching
 Modified 2026-12-20: a mini game's music now stops when the game closes (`utils/patching/minigame_music.py`,
 `patches/pdw_island.patched.swf`).
 
-Modified 2026-12-23: the page now reloads on every "return home" from the Dream Island, because Ruffle keeps
+Modified 2026-12-23 (changed on 2026-12-25): the page now reloads on every "return home" from the Dream Island, because Ruffle keeps
 every unloaded screen in memory (`utils/patching/substitutions.py`).
 
 Modified 2026-12-24: the mini games no longer call gotoAndStop() for the frame a clip already shows, which cost Ruffle most
@@ -111,6 +111,15 @@ Wi-Fi Competitions, and the battle and trade tabs of My Page (`api/stubs.py`). M
 Modified 2026-12-25: the Dream World no longer shows the loading wheel forever when a call fails. It waits out a server restart (files as well), and a browser
 that was logged out elsewhere gets the site's "You are logged out" page (`utils/patching/substitutions.py`, `utils/assets.py`, `api/server.py`).
 A second tab no longer takes the mini game reward from the first (`api/pdw_dreamland.py`). On a phone held sideways the game alone fills the screen, because a swipe on it does not scroll (`utils/patching/substitutions.py`).
+
+Also 2026-12-25: the page no longer reloads on every "return home". Screens that were left are taken apart instead of running on in
+Ruffle, the home keeps its screens and the island its area pictures, and the page reloads (without the intro) only when Ruffle has
+taken a lot of memory (`utils/patching/swf_patches.py`, `utils/patching/substitutions.py`, new `patches/pdw_main.patched.swf`).
+The hour of play is measured with the clock, "time is up" replaces an open warning, and the server ends the visit after 1 hour
+and 5 minutes as the original did (`api/server.py`, `utils/save_data.py`). The area of the Dream Island follows the preferences of the
+2012 guidebook, without one area taking over (`api/pdw_dreamland.py`). The gem game hides what is far from the screen and
+draws no bitmap caches (`utils/patching/frame_guard.py`, `utils/assets.py`). Ripe Berries are shown on wet soil, because they
+can't be watered (`utils/managers.py`).
 
 # Things that are not working
 

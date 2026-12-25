@@ -316,41 +316,268 @@ _SoundController_sendVolume_patch = dedent("""\
 
 _SWF_DIR = ROOT_DIR / "dreamworld_assets" / "shared.pokemon-gl.com" / "src" / "swf"
 
-# Ruffle's unloadAndStop() only unloads: the clips of a closed mini game played on, and each jump of theirs costs as much
-# as in a running game (see frame_guard.py). Do not cut off their ENTER_FRAME listeners with stopImmediatePropagation():
-# Ruffle uses one event object for all of them, so no mini game opened later would run.
-_gameManager_stopTree_patch = dedent("""\
-    private function stopTree(object:DisplayObject) : void
+# Flash's unloadAndStop() stopped a screen for good. Ruffle's only takes it off the stage: it still runs every clip of it,
+# until nothing refers to the screen any more. The Share Shelf and the Dream Island are referred to for ever by their own
+# static objects, so every trip to the island left one more of each, and after 6 trips they took all of the time (28 ms per
+# picture instead of 1). This takes a closed screen apart, so that what is left has nothing to run. Do not cut off the
+# ENTER_FRAME listeners with stopImmediatePropagation(): Ruffle uses one event object for all of them, so no mini game
+# opened later would run.
+_discardTree = dedent("""\
+    private function discardTree(object:*) : void
     {
-        var clip:MovieClip = object as MovieClip;
-        var container:DisplayObjectContainer = object as DisplayObjectContainer;
-        var child:DisplayObject = null;
+        var clip:flash.display.MovieClip = object as flash.display.MovieClip;
+        var loader:flash.display.Loader = object as flash.display.Loader;
+        var container:flash.display.DisplayObjectContainer = object as flash.display.DisplayObjectContainer;
         var i:int = 0;
         if(clip)
         {
             clip.stop();
         }
+        if(loader)
+        {
+            if(loader.content)
+            {
+                this.discardTree(loader.content);
+            }
+            return;
+        }
         if(container)
         {
-            i = 0;
-            while(i < container.numChildren)
+            i = container.numChildren - 1;
+            while(i >= 0)
             {
-                child = container.getChildAt(i);
-                if(child)
-                {
-                    this.stopTree(child);
-                }
-                i++;
+                this.discardTree(container.getChildAt(i));
+                container.removeChildAt(i);
+                i--;
             }
         }
     }
 
-    private function closeGame() : void
+""")
+
+# The gem game (8) builds its whole level at once, several screens of rails, gems and shapes. On every frame Ruffle asks
+# each of them whether the mouse is on it, which took more than half of the time, and lets every gem twinkle. It skips
+# invisible objects, so everything far from the screen is hidden here. The game hides collected gems itself, so only what
+# this has hidden is shown again. The shapes are looked at up to 600 pixels ahead of the cart, well inside the borders.
+_gameManager_hideFarObjects_patch = dedent("""\
+    private var gemStage:DisplayObjectContainer;
+
+    private var gemFrames:int = 0;
+
+    private function findGemStage(object:*, depth:int) : DisplayObjectContainer
+    {
+        var container:DisplayObjectContainer = object as DisplayObjectContainer;
+        var found:DisplayObjectContainer = null;
+        var i:int = 0;
+        if(!container || depth > 10)
+        {
+            return null;
+        }
+        if(container.getChildByName("objAdd") && container.getChildByName("railAdd"))
+        {
+            return container;
+        }
+        while(i < container.numChildren && !found)
+        {
+            found = this.findGemStage(container.getChildAt(i),depth + 1);
+            i++;
+        }
+        return found;
+    }
+
+    private function hideFarObjects(e:Event) : void
+    {
+        var group:DisplayObjectContainer = null;
+        var child:* = undefined;
+        var origin:Number = 0;
+        var near:Boolean = false;
+        var i:int = 0;
+        ++this.gemFrames;
+        if(this.gemFrames % 10 != 0 || !this.gameLoader)
+        {
+            return;
+        }
+        if(!this.gemStage || !this.gemStage.stage)
+        {
+            this.gemStage = this.findGemStage(this.gameLoader,0);
+        }
+        if(!this.gemStage)
+        {
+            return;
+        }
+        for each(var name:String in ["railAdd","objAdd","shapeAdd","bonusRailAdd","bonusObjAdd","bonusShapeAdd"])
+        {
+            group = this.gemStage.getChildByName(name) as DisplayObjectContainer;
+            if(group && group.visible)
+            {
+                origin = group.localToGlobal(new Point(0,0)).x;
+                i = group.numChildren - 1;
+                while(i >= 0)
+                {
+                    child = group.getChildAt(i);
+                    near = origin + child.x > -600 && origin + child.x < 1700;
+                    if(near && child.dsdHidden)
+                    {
+                        child.dsdHidden = false;
+                        child.visible = true;
+                        if(child.blink)
+                        {
+                            child.blink.play();
+                        }
+                    }
+                    else if(!near && child.visible)
+                    {
+                        child.dsdHidden = true;
+                        child.visible = false;
+                        if(child.blink)
+                        {
+                            child.blink.stop();
+                        }
+                    }
+                    i--;
+                }
+            }
+        }
+    }
+
+""")
+
+_gameManager_loadSwf_patch = dedent("""\
+    this.area_mc.addChild(this.gameLoader);
+    if(this.json_data.minigame_id == 8)
+    {
+        this.area_mc.addEventListener(Event.ENTER_FRAME,this.hideFarObjects);
+    }
 """)
 
 _gameManager_closeGame_patch = dedent("""\
+    this.area_mc.removeEventListener(Event.ENTER_FRAME,this.hideFarObjects);
+    this.gemStage = null;
     this.area_mc.removeChild(this.gameLoader);
-    this.stopTree(this.gameLoader);
+    this.discardTree(this.gameLoader);
+""")
+
+_Main_changeScene_patch = dedent("""\
+    var oldScene:* = this._loader.content;
+    removeChild(oldScene);
+    this.discardTree(oldScene);
+    this._loader.unloadAndStop();
+""")
+
+# Ruffle never frees a SWF it has loaded (ruffle-rs/ruffle#24864, #24918), and the player's home loaded its six screens
+# again on every return, 43 MB each time. The screens are made to be left and entered again, so the home keeps them.
+# PDWBridge is one class for all SWFs and dynamic, so it can hold them.
+_Home_fields_patch = dedent("""\
+    private var _loaders:Array;
+
+    private var _keepScreens:Boolean = false;
+""")
+
+_Home_startLoaders_patch = dedent("""\
+    this._keepScreens = PDWHomeData.currentHomeType == PDWHomeData.HOME_MINE;
+    if(this._keepScreens && PDWBridge["dsdHomeScreens"])
+    {
+        Tweener.addTween(loaders,{
+            "delay":0.05,
+            "onComplete":function():void
+            {
+                loaders.dispatchEvent(new Event(MultipleLoader.LOAD_COMPLETE));
+            }
+        });
+    }
+    else
+    {
+        loaders.start();
+    }
+""")
+
+_Home_loadComplete_patch = dedent("""\
+    if(this._keepScreens && !PDWBridge["dsdHomeScreens"])
+    {
+        PDWBridge["dsdHomeScreens"] = loaders.loaders;
+    }
+    this._loaders = this._keepScreens ? PDWBridge["dsdHomeScreens"] : loaders.loaders;
+    for each(var screen:* in this._loaders)
+    {
+        screen.content.x = 0;
+        screen.content.alpha = 1;
+        screen.content.mouseEnabled = true;
+        screen.content.mouseChildren = true;
+    }
+""")
+
+_Home_release_patch = dedent("""\
+    this._current = null;
+    if(!this._keepScreens)
+    {
+        for each(var screen:* in this._loaders)
+        {
+            this.discardTree(screen);
+            screen.unloadAndStop();
+        }
+    }
+    this._loaders = [];
+""")
+
+# The garden keeps its scenery, too. The home waits for this event before it shows anything.
+_Garden_keptExterior_patch = dedent("""\
+    if(Boolean(this._exteriorLoader) && Boolean(this._exteriorLoader.content) && this._islandId == islandId)
+    {
+        dispatchEvent(new Event(Event.COMPLETE));
+""")
+
+# The pictures of an area (up to 1.7 MB) are only a collection of classes, so one copy serves every visit.
+_courseData_loadTemplate_patch = dedent("""\
+    if(!bfp.PDWBridge["dsdAreas"])
+    {
+        bfp.PDWBridge["dsdAreas"] = {};
+    }
+    this.templateUrl = String(url);
+    this.template_loader = bfp.PDWBridge["dsdAreas"][this.templateUrl];
+    if(!this.template_loader)
+    {
+        this.template_loader = new Loader();
+        this.template_loader.load(req);
+    }
+    this.template_loader.addEventListener(Event.ENTER_FRAME,this.templateLoaderEnterFrameHandler);
+""")
+
+_courseData_templateLoaded_patch = dedent("""\
+    this.template_loader.removeEventListener(Event.ENTER_FRAME,this.templateLoaderEnterFrameHandler);
+    bfp.PDWBridge["dsdAreas"][this.templateUrl] = this.template_loader;
+""")
+
+# An island has about 15 scenes, of which only one is on the stage, so the others have to be taken apart by the island. Its
+# sparkles (8 for each item) and rustling objects start their animation again and again: they end with their scene.
+_courseData_remove_patch = dedent("""\
+    if(this.main_course_list[i].template)
+    {
+        this.discardTree(this.main_course_list[i].template);
+    }
+    this.main_course_list[i] = null;
+""")
+
+_encountMotion_rustle_patch = dedent("""\
+    public function startPokemonEncountMotion(obj:*, first_time:Number = 0) : void
+    {
+        if(!obj.parent)
+        {
+            return;
+        }
+""")
+
+_encountMotion_star_patch = dedent("""\
+    private function motionStar(mc:*, delaytime:*, backarea:*, scale:*) : *
+    {
+        if(!mc.parent)
+        {
+            return;
+        }
+""")
+
+# No intro after a reload of our own (substitutions.py): dsdSkipOpening() returns true once after it.
+_Main_opening_patch = dedent("""\
+    PDWBridge.changeScene(flash.external.ExternalInterface.available && flash.external.ExternalInterface.call("dsdSkipOpening") === true ? PDWBridge.SCENE_HOME : PDWBridge.SCENE_OPENING);
 """)
 
 # The way home from the Tree of Dreams goes through the page like the island's home button, so it can reload to free the
@@ -438,10 +665,65 @@ _Opening_hover_patch = dedent("""\
         PDWBridge.sfxMouseOver();
 """)
 
+# The 1 hour play time. A Timer only counts while Ruffle draws, so the hour stood still while the browser tab was in the
+# background, and nobody was sent home. This looks at the clock once a second instead. The dialogs are the original ones:
+# one after the hour, again every minute, and after 5 minutes the one without "Keep playing". It has to be one timer for all
+# of them: after a long pause Ruffle sets its timer clock back, and a timer started meanwhile fires minutes too late.
+_PDWEnterCheck_fields_patch = dedent("""\
+    private static var _hourEnd:Number = 0;
+
+    private static var _warnings:int = -1;
+
+    private static function setHourTimer(param1:Number) : void
+""")
+
+_PDWEnterCheck_setHourTimer_patch = dedent("""\
+    _hourEnd = new Date().getTime() + param1 * 1000;
+    _warnings = -1;
+    _ticketTimer = new Timer(1000,0);
+    _ticketTimer.addEventListener(TimerEvent.TIMER,ticketTimerHandler);
+""")
+
+_PDWEnterCheck_ticketTimerHandler_patch = dedent("""\
+    private static function ticketTimerHandler(param1:TimerEvent) : void
+    {
+        var minutes:int = int(Math.floor((new Date().getTime() - _hourEnd) / 60000));
+        if(minutes < 0)
+        {
+            return;
+        }
+        _ticketFlag = false;
+        if(PokemonBridge.now != PokemonBridge.SITE_PDW || minutes < 5 && minutes <= _warnings)
+        {
+            return;
+        }
+        if(!PokemonBridge.pdwAlertFlag)
+        {
+            PokemonBridge.dispatchEvent(new Event(PokemonBridge.MINI_GAME_PAUSE));
+        }
+        if(minutes < 5)
+        {
+            PDWEnterBridge.dispatchEvent(new Event(_warnings < 0 ? PDWEnterBridge.PDW_ONE_HOUR_ALERT_SLEEP : PDWEnterBridge.PDW_PRESSURE_ALERT_SLEEP));
+            _warnings = minutes;
+            return;
+        }
+        _ticketTimer.stop();
+        _ticketTimer.removeEventListener(TimerEvent.TIMER,ticketTimerHandler);
+        PDWEnterBridge.dispatchEvent(new Event(PDWEnterBridge.PDW_EXIT_ALERT_SLEEP));
+    }
+""")
+
+# "Time is up" waited until an open "Keep playing" warning was answered. It takes its place now.
+_PDW_exitAlert_patch = dedent("""\
+    this.closeNotificationAlert();
+    this.closeNotificationAlertSleep();
+""")
+
 SWF_PATHS = {
     "main.swf":       _SWF_DIR / "theme" / "assets" / "common" / "main.swf",
     "pdw_home.swf":   _SWF_DIR / "pdw" / "assets" / "pdw_home.swf",
     "pdw.swf":        _SWF_DIR / "pdw" / "assets" / "pdw.swf",
+    "pdw_main.swf":   _SWF_DIR / "pdw" / "assets" / "pdw_main.swf",
     "pdw_garden.swf": _SWF_DIR / "pdw" / "assets" / "pdw_garden.swf",
     "poke.swf":       _SWF_DIR / "theme" / "assets" / "common" / "poke.swf",
     "pdw_arc.swf":    _SWF_DIR / "pdw" / "assets" / "pdw_arc.swf",
@@ -499,6 +781,13 @@ INSERTIONS: dict[str, tuple[Insertion, ...]] = {
                   "public static function setTextID(param1:TextField, param2:String, param3:Boolean = false) : void",
                   _FontManager_keepLetters_patch),
         *_text_setter_patches(),
+        Insertion("bfp.main.alert.PDWEnterCheck",
+                  "_ticketTimer = new Timer(param1 * 1000,1);\n"
+                  "_ticketTimer.addEventListener(TimerEvent.TIMER_COMPLETE,ticketTimerHandler);", _PDWEnterCheck_setHourTimer_patch),
+        Insertion("bfp.main.alert.PDWEnterCheck", "private static function ticketTimerHandler(param1:TimerEvent) : void",
+                  _PDWEnterCheck_ticketTimerHandler_patch, block=True),
+        Insertion("bfp.main.alert.PDWEnterCheck", "private static function setHourTimer(param1:Number) : void",
+                  _PDWEnterCheck_fields_patch),
     ),
     "pdw_home.swf": (
         # InitPDWHomeData copies the API response into PDWHomeData, so the shiny flag needs
@@ -518,6 +807,11 @@ INSERTIONS: dict[str, tuple[Insertion, ...]] = {
                     _DialogFriend_anotherPokemon_patch)
           for dialog in ("DialogInviteFriend", "DialogBecomeFriend")),
         _Dialog_insertion,
+        Insertion("bfp.tpc.pdw.home.Home", "private var _loaders:Array;", _Home_fields_patch),
+        Insertion("bfp.tpc.pdw.home.Home", "loaders.start();", _Home_startLoaders_patch),
+        Insertion("bfp.tpc.pdw.home.Home", "this._loaders = loaders.loaders;", _Home_loadComplete_patch),
+        Insertion("bfp.tpc.pdw.home.Home", "this._current = null;\nthis._loaders = [];", _Home_release_patch),
+        Insertion("bfp.tpc.pdw.home.Home", "public function release() : void", _discardTree + "public function release() : void"),
     ),
     "pdw_footprint.swf": (
         _Dialog_insertion,
@@ -531,12 +825,24 @@ INSERTIONS: dict[str, tuple[Insertion, ...]] = {
                   "this.root.transform.perspectiveProjection.projectionCenter = new Point(int(1003 / 2),int(528 / 2));",
                   _Alert_patch),
         Insertion("bfp.tpc.pdw.pdw.PDW", "switch(0)", _closeMoveAlert_fix, block=True),
+        *(Insertion("bfp.tpc.pdw.pdw.PDW", f"case PDWEnterBridge.{event}:", f"case PDWEnterBridge.{event}:\n{_PDW_exitAlert_patch}")
+          for event in ("PDW_EXIT_ALERT", "PDW_EXIT_ALERT_SLEEP")),
         Insertion("bfp.tpc.pdw.dialog.DialogPokemonList",
                   "pokemon.loadToArea(data.pokemon_list[i].pokemon_no,data.pokemon_list[i].form_no,82,82);",
                   _DialogPokemonList_patch),
         Insertion("jp.feb19.utils.Tracer", 'tracermc.tf.text = "";', _Tracer_update_patch),
     ),
+    "pdw_main.swf": (
+        Insertion("bfp.tpc.pdw.main.Main", "removeChild(this._loader.content);\nthis._loader.unloadAndStop();",
+                  _Main_changeScene_patch),
+        Insertion("bfp.tpc.pdw.main.Main", 'public function loadScene(scene:String = "scene_world") : void',
+                  _discardTree + 'public function loadScene(scene:String = "scene_world") : void'),
+        Insertion("bfp.tpc.pdw.main.Main", "PDWBridge.changeScene(PDWBridge.SCENE_OPENING);", _Main_opening_patch, count=2),
+    ),
     "pdw_garden.swf": (
+        Insertion("bfp.tpc.pdw.garden.Garden",
+                  "if(Boolean(this._exteriorLoader) && Boolean(this._exteriorLoader.content) && this._islandId == islandId)\n{",
+                  _Garden_keptExterior_patch),
         Insertion("bfp.tpc.pdw.garden.Garden",
                   "pokemon.load(PDWHomeData.myPokemonNo,PDWHomeData.myPokemonFormNo,0.55);",
                   _myPokemon_load_patch),
@@ -604,11 +910,27 @@ INSERTIONS: dict[str, tuple[Insertion, ...]] = {
                   "PDWBridge.sfxMouseOver();", _Opening_hover_patch),
     ),
     "pdw_island.swf": (
-        Insertion("bfp.pdw.yumeshima.gameManager", "private function closeGame() : void", _gameManager_stopTree_patch),
+        Insertion("bfp.pdw.yumeshima.gameManager", "private function closeGame() : void",
+                  _gameManager_hideFarObjects_patch + _discardTree + "private function closeGame() : void"),
+        Insertion("bfp.pdw.yumeshima.gameManager", "this.area_mc.addChild(this.gameLoader);", _gameManager_loadSwf_patch),
         Insertion("bfp.pdw.yumeshima.gameManager", "this.area_mc.removeChild(this.gameLoader);",
                   _gameManager_closeGame_patch),
         Insertion("bfp.pdw.yumeshima.courseData", "this.main_course_list[i].template = new sceneClass();",
                   _courseData_template_patch),
+        Insertion("bfp.pdw.yumeshima.courseData", "private var template_loader:*;", "private var template_loader:*;\n\nprivate var templateUrl:String;"),
+        Insertion("bfp.pdw.yumeshima.courseData",
+                  "this.template_loader = new Loader();\n"
+                  "this.template_loader.addEventListener(Event.ENTER_FRAME,this.templateLoaderEnterFrameHandler);\n"
+                  "this.template_loader.load(req);", _courseData_loadTemplate_patch),
+        Insertion("bfp.pdw.yumeshima.courseData",
+                  "this.template_loader.removeEventListener(Event.ENTER_FRAME,this.templateLoaderEnterFrameHandler);",
+                  _courseData_templateLoaded_patch),
+        Insertion("bfp.pdw.yumeshima.courseData", "this.main_course_list[i] = null;", _courseData_remove_patch),
+        Insertion("bfp.pdw.yumeshima.courseData", "public function remove() : void", _discardTree + "public function remove() : void"),
+        Insertion("bfp.pdw.yumeshima.encountMotion", "private function motionStar(mc:*, delaytime:*, backarea:*, scale:*) : *\n{",
+                  _encountMotion_star_patch),
+        Insertion("bfp.pdw.yumeshima.encountMotion",
+                  "public function startPokemonEncountMotion(obj:*, first_time:Number = 0) : void\n{", _encountMotion_rustle_patch),
         Insertion("bfp.pdw.yumeshima.courseData", "public function getRandomEncountScene(n:*) : Array",
                   _courseData_clickOutlines_patch),
         Insertion("bfp.pdw.yumeshima.setBg", "encount.buttonMode = true;", _setBg_setEncountEvent_patch),

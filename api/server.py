@@ -13,11 +13,13 @@ from flask import Blueprint, Flask, Response, current_app, redirect, request, se
 from werkzeug.wrappers import Response as WerkzeugResponse
 
 import config
+from api import pgl_top
 from api.dls import dls
 from api.routes import HANDLERS, Query, load_handlers
 from api.signup import signup
 from config import SUPPORTED_LANGUAGES, get_secret_key
 from game_sync_server.entralinked.utility.db_manager import db
+from utils import save_data
 from utils.account_manager import accounts
 from utils.assets import not_found, path_inside, resolve_static, serve_file, site_dir
 from utils.auth import drop_stale_session
@@ -77,6 +79,16 @@ def _logged_out(api_name: str | None) -> bool:
     return (api_name or "").startswith("pdw.") and api_name != "pdw.campaign.campaign_list" and not {"username", "gscd"} & session.keys()
 
 
+# The calls that open another screen of the Dream World. Leaving, waking the Pokémon and the Tree of Dreams are not among them.
+_PLAY_CALLS = {"pdw.dreamland.top", "pdw.home.my_island", "pdw.home.my_island_area", "pdw.home.my_bridge",
+               "pdw.home.friend_island", "pdw.home.friend_island_area"}
+
+
+def _play_time_over(api_name: str | None) -> bool:
+    """Whether the call would go on playing after the play time. The SWFs count the time too, but only the page's own."""
+    return api_name in _PLAY_CALLS and not pgl_top.DISABLE_PLAY_TIME_LIMIT and save_data.is_play_time_over()
+
+
 def _params(data: str) -> Query:
     return {name: values[0] for name, values in parse_qs(data, strict_parsing=True).items()}
 
@@ -99,6 +111,12 @@ def _call_api(method: str, query: Query) -> Response:
         answer = {"error": {"code": 403, "details": {"is_session_timeout": "1"}}}
         return Response(json.dumps(answer), content_type="application/json; charset=utf-8",
                         headers={**NO_CACHE_HEADERS, "X-Logged-Out": "1"})
+
+    if _play_time_over(api_name):
+        # what the original server answered: bfp.common.Connection leaves the Dream World; the header is for the older ones
+        answer = {"error": {"code": 403, "details": {"is_pdw_timeout": 1}}}
+        return Response(json.dumps(answer), content_type="application/json; charset=utf-8",
+                        headers={**NO_CACHE_HEADERS, "X-Time-Over": "1"})
 
     return Response(json.dumps(handler(query)), content_type="application/json; charset=utf-8", headers=NO_CACHE_HEADERS)
 

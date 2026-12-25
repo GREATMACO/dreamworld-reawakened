@@ -30,9 +30,12 @@ var window = { devicePixelRatio: 1, onbeforeunload: function () { return 'leave?
   localStorage: { getItem: function (k) { return store[k] || null; }, setItem: function (k, v) { store[k] = v; },
                   removeItem: function (k) { delete store[k]; } },
   setTimeout: function () { log.push('timer'); } };
+var sessionStorage = window.localStorage;
+Object.defineProperty(globalThis, 'navigator', { value: { userAgent: process.argv[3] || 'Windows' }, configurable: true });
+window.WebAssembly = WebAssembly = { instantiateStreaming: function () { return Promise.resolve({ instance: { exports: ruffle } }); } };
 var document = { createElement: function () { log.push('element'); return { style: {}, appendChild: function () {},
   setAttribute: function () {} }; }, createTextNode: function () { return {}; }, body: { appendChild: function () {} } };
-var scenario = JSON.parse(process.argv[2]);
+var scenario = JSON.parse(process.argv[2]), ruffle = { memory: { buffer: { byteLength: (scenario.mb || 0) * 1048576 } } };
 var $ = { extend: Object.assign, ajax: function (o) {
   if (o.type === 'POST') { if (scenario.keepFails) o.error(); else { log.push('keep'); o.success(); } return; }
   if (scenario.initFails) o.error(); else o.success({ member: { nextstart_remaintime: scenario.remains } });
@@ -40,36 +43,53 @@ var $ = { extend: Object.assign, ajax: function (o) {
 """
 
 
-def _play(search: str = "", remains: int = 71000, homes: int = 1, **scenario: bool) -> list[str]:
+def _play(search: str = "", remains: int = 71000, homes: int = 1, agent: str = "Windows", **scenario: float) -> list[str]:
+    """Go home `homes` times. mb is how much memory Ruffle has taken; without it the page can't read that."""
     script = (_HARNESS + _RUFFLE_CONFIG_JS.decode() + f"""
-for (var h = 0; h < {homes}; h++) window.dsdGoHome(function () {{ log.push('home'); }});
-console.log(JSON.stringify(log));
+(scenario.mb ? WebAssembly.instantiateStreaming() : Promise.resolve()).then(function () {{
+  for (var h = 0; h < {homes}; h++) window.dsdGoHome(function () {{ log.push('home'); }});
+  console.log(JSON.stringify(log));
+}});
 """)
-    run = subprocess.run(["node", "-e", script, "--", search, json.dumps({"remains": remains, **scenario})],
+    run = subprocess.run(["node", "-e", script, "--", search, json.dumps({"remains": remains, **scenario}), agent],
                          capture_output=True, text=True, check=True)
     return json.loads(run.stdout)
 
 
 @pytest.mark.skipif(not shutil.which("node"), reason="needs node")
 class TestReload:
-    def test_the_first_return_home_reloads_without_any_mini_game(self) -> None:
-        # screen changes leak too, so games do not matter; no leave prompt, nothing while the island is running
-        assert _play() == ["keep", "reload"]
+    def test_going_home_does_not_reload(self) -> None:
+        assert _play(mb=1400, homes=12) == ["home"] * 12  # as often as a dream has visits to the island
+
+    def test_it_reloads_when_the_memory_is_full(self) -> None:
+        assert _play(mb=1600) == ["keep", "reload"]  # no leave prompt
+        assert _play(mb=800, agent="Mozilla/5.0 (Linux; Android 14; Pixel 8) Mobile") == ["keep", "reload"]
+        assert _play(mb=600, agent="Mozilla/5.0 (Linux; Android 14; Pixel 8) Mobile") == ["home"]
+
+    def test_unknown_memory_counts_the_returns(self) -> None:
+        assert _play(homes=8) == ["home"] * 7 + ["keep", "reload"]
 
     def test_a_reload_that_did_not_happen_never_blocks_home(self) -> None:
-        assert _play(homes=2) == ["keep", "reload", "home"]
+        assert _play(mb=1600, homes=2) == ["keep", "reload", "home"]
 
     def test_switches(self) -> None:
-        assert _play("?rl=0", homes=2) == ["home", "home"]
+        assert _play("?rl=0", mb=3000, homes=2) == ["home", "home"]
         assert _play("?rl=3", homes=3) == ["home", "home", "keep", "reload"]
+
+    def test_the_intro_is_skipped_once_after_our_own_reload_only(self) -> None:
+        script = _HARNESS + _RUFFLE_CONFIG_JS.decode() + """
+log.push(dsdSkipOpening()); window.dsdGoHome(function () {}); log.push(dsdSkipOpening(), dsdSkipOpening());
+console.log(JSON.stringify(log));""".replace("dsdSkip", "window.dsdSkip")
+        run = subprocess.run(["node", "-e", script, "--", "?rl=1", '{"remains": 71000}'], capture_output=True, text=True, check=True)
+        assert json.loads(run.stdout) == [False, "keep", "reload", True, False]
 
     @pytest.mark.parametrize("remains", [19 * 3600 + 200, 3600, "unknown"])
     def test_no_reload_near_or_after_the_end_of_the_play_window(self, remains: float) -> None:
-        assert _play(remains=remains) == ["home"]
+        assert _play(remains=remains, mb=1600) == ["home"]
 
     def test_server_errors_go_home(self) -> None:
-        assert _play(initFails=True) == ["home"]
-        assert _play(keepFails=True, homes=2) == ["home", "home"]
+        assert _play(initFails=True, mb=1600) == ["home"]
+        assert _play(keepFails=True, homes=2, mb=1600) == ["home", "home"]
 
     def test_the_tree_of_dreams_goes_home_the_same_way(self) -> None:
         def leave(search: str, game: str) -> list[str]:
@@ -80,7 +100,7 @@ class TestReload:
             return json.loads(run.stdout)
 
         tree = "{ dsdTreeHome: function () { log.push('home'); } }"
-        assert leave("", tree) == ["keep", "reload", True]
+        assert leave("?rl=1", tree) == ["keep", "reload", True]
         assert leave("?rl=0", tree) == ["home", True]
         assert leave("", "{}") == [False]  # the SWF then goes home by itself
 

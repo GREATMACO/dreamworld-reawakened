@@ -17,7 +17,8 @@ function finish(result) { console.log(JSON.stringify([result, calls])); process.
 var window = { fetch: function () {
   var a = answers[Math.min(calls++, answers.length - 1)];
   if (a === 'offline') return Promise.reject(new Error('offline'));
-  return Promise.resolve({ status: a === 'out' ? 200 : a, headers: { get: function (n) { return a === 'out' && n === 'X-Logged-Out' ? '1' : null; } } });
+  return Promise.resolve({ status: typeof a === 'string' ? 200 : a, headers: { get: function (n) {
+    return a === 'out' && n === 'X-Logged-Out' || a === 'over' && n === 'X-Time-Over' ? '1' : null; } } });
 } };
 """
 READ, CHEST = "/api/?p=pdw%2Ehome%2Emy%5Fisland", "/api/?p=pdw%2Eitem%2Eitem%5Flist"
@@ -40,6 +41,7 @@ window.fetch({ url: url, method: method }).then(function (r) { finish(r.status);
     (READ, ["offline"], "GET", ["failed", 8]),
     ("/api/", [502, 200], "POST", ["page /error.php?code=502", 1]),  # never sent twice
     (READ, ["out"], "GET", ["page /error/logout_error/", 1]),
+    (READ, ["over"], "GET", ["page /", 1]),  # the hour of play is over
     (READ, [500], "GET", [500, 1]),  # these SWFs answer it themselves
     (CHEST, [500], "GET", ["page /error.php?code=500", 1]),
     ("/src/swf/x.swf", ["offline", 502, 200], "GET", [200, 3]),

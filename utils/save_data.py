@@ -19,13 +19,16 @@ from flask import session
 
 from game_sync_server.entralinked.utility.db_manager import db
 from utils import text
-from utils.constants import SECONDS_PER_HOUR, PlayerStatus
+from utils.constants import SECONDS_PER_HOUR, SECONDS_PER_MINUTE, PlayerStatus
 from utils.models import EntralinkItem, GameSync, Member, PlayerData
 
 JST = ZoneInfo("Asia/Tokyo")
 
 DREAM_WORLD_TOTAL_COOLDOWN_SECONDS = 20 * SECONDS_PER_HOUR
 DREAM_WORLD_PLAY_WINDOW_SECONDS    = 1 * SECONDS_PER_HOUR  # re-entering is allowed this long after a start
+# main.swf warns once a minute after the hour and makes the player leave after 5 more minutes. The server waits a little
+# longer, so that the player sees that dialog first.
+DREAM_WORLD_TIME_OVER_SECONDS      = DREAM_WORLD_PLAY_WINDOW_SECONDS + 5 * SECONDS_PER_MINUTE + 30
 
 
 def now_jst_str() -> str:
@@ -176,6 +179,12 @@ def play_window_state(gscd: str | None = None) -> str:
     if remains > DREAM_WORLD_TOTAL_COOLDOWN_SECONDS - DREAM_WORLD_PLAY_WINDOW_SECONDS:
         return "reenter"
     return "closed"
+
+
+def is_play_time_over(gscd: str | None = None) -> bool:
+    """Whether the player should have left the Dream World by now: 1 hour and 5 minutes after the start of the session."""
+    last_started_at = read_member(gscd).get("last_started_at")
+    return last_started_at is not None and time.time() - last_started_at > DREAM_WORLD_TIME_OVER_SECONDS
 
 
 def sleeping_flag(status: PlayerStatus) -> int:
