@@ -113,7 +113,7 @@ that was logged out elsewhere gets the site's "You are logged out" page (`utils/
 A second tab no longer takes the mini game reward from the first (`api/pdw_dreamland.py`). On a phone held sideways the game alone fills the screen, because a swipe on it does not scroll (`utils/patching/substitutions.py`).
 
 Also 2026-12-25: the page no longer reloads on every "return home". Screens that were left are taken apart instead of running on in
-Ruffle, the home keeps its screens and the island its area pictures, and the page reloads (without the intro) only when Ruffle has
+Ruffle, Pokemon stop moving while nobody sees them, the home keeps its screens and the island its area pictures, and the page reloads (without the intro) only when Ruffle has
 taken a lot of memory (`utils/patching/swf_patches.py`, `utils/patching/substitutions.py`, new `patches/pdw_main.patched.swf`).
 The hour of play is measured with the clock, "time is up" replaces an open warning, and the server ends the visit after 1 hour
 and 5 minutes as the original did (`api/server.py`, `utils/save_data.py`). The area of the Dream Island follows the preferences of the

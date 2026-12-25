@@ -135,10 +135,11 @@ window.RufflePlayer = window.RufflePlayer || {};
   }
   window.RufflePlayer.config = $.extend({}, window.RufflePlayer.config, config);
   // Ruffle never frees a SWF it unloaded (ruffle-rs/ruffle#24864, #24918), only a reload does. swf_patches.py keeps the
-  // rest small, so this is needed after hours or very many mini games only: when the player confirms "return home" and
+  // rest small, so this is needed after about ten adventures only: when the player confirms "return home" and
   // Ruffle has taken more memory than MEMORY_LIMIT. If its memory can't be read, every 8th return stands for that.
   // ?rl=N reloads on every Nth return instead, ?rl=0 never does, ?rl=reset goes back.
-  var MEMORY_LIMIT = (/Android|iPhone|iPad|Mobile/.test(navigator.userAgent) ? 700 : 1500) * 1048576;
+  // Up to 976 MB the island keeps its speed on a PC slowed down to a quarter; above that it has not been measured.
+  var MEMORY_LIMIT = (/Android|iPhone|iPad|Mobile/.test(navigator.userAgent) ? 700 : 1000) * 1048576;
   var memory = null;
   if (window.WebAssembly) {
     ['instantiate', 'instantiateStreaming'].forEach(function(name) {

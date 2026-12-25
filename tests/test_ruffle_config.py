@@ -59,10 +59,10 @@ def _play(search: str = "", remains: int = 71000, homes: int = 1, agent: str = "
 @pytest.mark.skipif(not shutil.which("node"), reason="needs node")
 class TestReload:
     def test_going_home_does_not_reload(self) -> None:
-        assert _play(mb=1400, homes=12) == ["home"] * 12  # as often as a dream has visits to the island
+        assert _play(mb=990, homes=12) == ["home"] * 12  # as often as a dream has visits to the island
 
     def test_it_reloads_when_the_memory_is_full(self) -> None:
-        assert _play(mb=1600) == ["keep", "reload"]  # no leave prompt
+        assert _play(mb=1010) == ["keep", "reload"]  # no leave prompt
         assert _play(mb=800, agent="Mozilla/5.0 (Linux; Android 14; Pixel 8) Mobile") == ["keep", "reload"]
         assert _play(mb=600, agent="Mozilla/5.0 (Linux; Android 14; Pixel 8) Mobile") == ["home"]
 
