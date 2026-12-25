@@ -42,7 +42,9 @@ def test_font_ranges_survive_the_recompilation() -> None:
     ("main.swf", ["_hourEnd", "_warnings"]),  # the hour of play is measured with the clock, see _PDWEnterCheck_*
     ("pdw_main.swf", ["discardTree", "dsdSkipOpening"]),  # a screen that was left has nothing to run; no intro after our reload
     ("pdw_home.swf", ["discardTree", "dsdHomeScreens"]),  # the home keeps its screens
-    ("pdw_island.swf", ["discardTree", "dsdAreas", "hideFarObjects"]),  # one copy of an area's pictures; the gem game's level
+    ("pdw_island.swf", ["discardTree", "dsdAreas",  # one copy of an area's pictures
+                        "restScenes", "prepareRest",  # scenes that are not on the screen are taken apart
+                        "hideFarObjects"]),  # the gem game's level
 ])
 def test_the_screens_do_not_pile_up(name: str, words: list[str]) -> None:
     """Every trip to the island left more to run and to remember, until a reload was needed after each of them."""

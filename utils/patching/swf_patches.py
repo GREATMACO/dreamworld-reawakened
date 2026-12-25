@@ -106,8 +106,8 @@ _Tracer_update_patch = dedent("""\
 # meant for the sparkles and rustling objects behind them. This makes the outline itself the
 # thing that is clicked. Its events bubble up to the clip, so the click handlers stay the same.
 _courseData_template_patch = dedent("""\
-    this.main_course_list[i].template = new sceneClass();
-    this.clickOutlines(this.main_course_list[i].template);""")
+    this.main_course_list[i].templateClass = sceneClass;
+    this.main_course_list[i].outline = this.clickOutlines;""")
 _courseData_clickOutlines_patch = dedent("""\
     private function clickOutlines(container:DisplayObjectContainer) : void
     {
@@ -465,8 +465,9 @@ _Main_changeScene_patch = dedent("""\
 """)
 
 # Ruffle never frees a SWF it has loaded (ruffle-rs/ruffle#24864, #24918), and the player's home loaded its six screens
-# again on every return, 43 MB each time. The screens are made to be left and entered again, so the home keeps them.
-# PDWBridge is one class for all SWFs and dynamic, so it can hold them.
+# again on every return, 43 MB each time. The screens are made to be left and entered again, so the home keeps them, but
+# for the Share Shelf and the garden field: these have small files and many objects, and Ruffle runs all objects, also
+# the ones nobody sees. PDWBridge is one class for all SWFs and dynamic, so it can hold the screens.
 _Home_fields_patch = dedent("""\
     private var _loaders:Array;
 
@@ -477,26 +478,26 @@ _Home_startLoaders_patch = dedent("""\
     this._keepScreens = PDWHomeData.currentHomeType == PDWHomeData.HOME_MINE;
     if(this._keepScreens && PDWBridge["dsdHomeScreens"])
     {
-        Tweener.addTween(loaders,{
-            "delay":0.05,
-            "onComplete":function():void
-            {
-                loaders.dispatchEvent(new Event(MultipleLoader.LOAD_COMPLETE));
-            }
-        });
+        loaders = new MultipleLoader([path + "pdw_share.swf" + cacheBuster + versionPDWShare,path + "pdw_farm.swf" + cacheBuster + versionPDWFarm]);
+        loaders.addEventListener(IOErrorEvent.IO_ERROR,this.loadErrorHandler);
+        loaders.addEventListener(MultipleLoader.LOAD_COMPLETE,this.loadCompleteHandler);
+        loaders.addEventListener(MultipleLoader.LOAD_PROGRESS,this.loadProgressHandler);
     }
-    else
-    {
-        loaders.start();
-    }
+    loaders.start();
 """)
 
+# the order of the screens: garden, Share Shelf, bridge, garden field, footprints, room
 _Home_loadComplete_patch = dedent("""\
-    if(this._keepScreens && !PDWBridge["dsdHomeScreens"])
+    var kept:Array = PDWBridge["dsdHomeScreens"];
+    this._loaders = loaders.loaders;
+    if(this._keepScreens)
     {
-        PDWBridge["dsdHomeScreens"] = loaders.loaders;
+        if(kept)
+        {
+            this._loaders = [kept[0],this._loaders[0],kept[1],this._loaders[1],kept[2],kept[3]];
+        }
+        PDWBridge["dsdHomeScreens"] = [this._loaders[0],this._loaders[2],this._loaders[4],this._loaders[5]];
     }
-    this._loaders = this._keepScreens ? PDWBridge["dsdHomeScreens"] : loaders.loaders;
     for each(var screen:* in this._loaders)
     {
         screen.content.x = 0;
@@ -508,12 +509,12 @@ _Home_loadComplete_patch = dedent("""\
 
 _Home_release_patch = dedent("""\
     this._current = null;
-    if(!this._keepScreens)
+    for(var k:int = 0; k < this._loaders.length; k++)
     {
-        for each(var screen:* in this._loaders)
+        if(!this._keepScreens || k == 1 || k == 3)
         {
-            this.discardTree(screen);
-            screen.unloadAndStop();
+            this.discardTree(this._loaders[k].content);
+            this._loaders[k].unloadAndStop();
         }
     }
     this._loaders = [];
@@ -547,17 +548,135 @@ _courseData_templateLoaded_patch = dedent("""\
     bfp.PDWBridge["dsdAreas"][this.templateUrl] = this.template_loader;
 """)
 
-# An island has about 15 scenes, of which only one is on the stage, so the others have to be taken apart by the island.
-# Entering a scene with an item adds 8 sparkles that start their animation again and again, also after the scene was left,
-# so walking to and fro made the island and every mini game slower. They go when their scene is not on the stage any more.
-_courseData_remove_patch = dedent("""\
-    if(this.main_course_list[i].template)
+# An island has up to 26 scenes, of which one is on the stage. Ruffle runs the other ones as well, 3000 objects behind every
+# mini game, and again for each gotoAndStop(). So a scene is made when it is needed and taken apart when it is left. All it
+# has to remember is its encounter: the object with the name of the old one takes its place and its click handler. A scene
+# with a Pokemon that stands there stays as it is.
+_sceneData_template_patch = dedent("""\
+    public var templateClass:Class;
+
+    public var outline:Function;
+
+    public var canRest:Boolean = false;
+
+    public var onRest:Function;
+
+    public var onWake:Function;
+
+    private var _template:MovieClip;
+
+    public function get template() : MovieClip
     {
-        this.discardTree(this.main_course_list[i].template);
+        if(!this._template && this.templateClass)
+        {
+            this._template = new this.templateClass() as MovieClip;
+            this.outline(this._template);
+            if(this.onWake != null)
+            {
+                this.onWake(this._template);
+            }
+        }
+        return this._template;
     }
+
+    public function rest() : void
+    {
+        if(this._template && (this.canRest || this.encountType == TYPE_FREEAREA))
+        {
+            this.close();
+        }
+    }
+
+    public function close() : void
+    {
+        if(this._template)
+        {
+            if(this.onRest != null)
+            {
+                this.onRest();
+            }
+            this.discardTree(this._template);
+            this._template = null;
+        }
+    }
+""")
+
+_setBg_restScenes_patch = dedent("""\
+    private function restScenes() : void
+    {
+        for each(var entry:* in this.encountAndPokemonList)
+        {
+            if(!entry.objFlag && entry.scene.template.getChildByName(entry.encount.name) == entry.encount)
+            {
+                this.prepareRest(entry);
+            }
+        }
+        this._buildbg.courseDataMain.restScenes(this.now_scene);
+    }
+
+    private function prepareRest(entry:*) : void
+    {
+        var scene:* = entry.scene;
+        var objectName:String = entry.encount.name;
+        scene.canRest = true;
+        scene.onRest = function():void
+        {
+            if(scene.encountType == sceneData.TYPE_POKEMON && entry.loader.renderPokemon.display.parent)
+            {
+                entry.loader.renderPokemon.display.parent.removeChild(entry.loader.renderPokemon.display);
+            }
+        };
+        scene.onWake = function(template:MovieClip):void
+        {
+            entry.encount = template.getChildByName(objectName);
+            scene.encountObject = entry.encount;
+            if(scene.encountType == sceneData.TYPE_POKEMON)
+            {
+                template.addChildAt(entry.loader.renderPokemon.display,template.getChildIndex(entry.encount));
+            }
+            if(scene.encountType == sceneData.TYPE_POKEMON || scene.encountType == sceneData.TYPE_ITEM)
+            {
+                setEncountEvent(entry.encount);
+            }
+        };
+    }
+
+    public function getStartSceneData() : sceneData
+""")
+
+_setBg_changeScene_patch = dedent("""\
+    var leftScene:* = this.now_scene;
+    this.now_scene = this.next_scene;
+    if(leftScene != this.now_scene)
+    {
+        leftScene.rest();
+    }
+""")
+
+_courseData_restScenes_patch = dedent("""\
+    public function restScenes(shown:*) : void
+    {
+        for each(var scene:* in this.main_course_list)
+        {
+            if(scene != shown)
+            {
+                scene.rest();
+            }
+        }
+    }
+
+    public function remove() : void
+""")
+
+_courseData_remove_patch = dedent("""\
+    this.main_course_list[i].onWake = null;
+    this.main_course_list[i].templateClass = null;
+    this.main_course_list[i].close();
     this.main_course_list[i] = null;
 """)
 
+# Entering a scene with an item adds 8 sparkles that start their animation again and again, also after the scene was left,
+# so walking to and fro made the island and every mini game slower. They go when their scene is not on the stage any more.
 _encountMotion_rustle_patch = dedent("""\
     public function startPokemonEncountMotion(obj:*, first_time:Number = 0) : void
     {
@@ -931,7 +1050,13 @@ INSERTIONS: dict[str, tuple[Insertion, ...]] = {
                   "this.template_loader.removeEventListener(Event.ENTER_FRAME,this.templateLoaderEnterFrameHandler);",
                   _courseData_templateLoaded_patch),
         Insertion("bfp.pdw.yumeshima.courseData", "this.main_course_list[i] = null;", _courseData_remove_patch),
-        Insertion("bfp.pdw.yumeshima.courseData", "public function remove() : void", _discardTree + "public function remove() : void"),
+        Insertion("bfp.pdw.yumeshima.courseData", "public function remove() : void", _courseData_restScenes_patch),
+        Insertion("bfp.pdw.yumeshima.sceneData", "public var template:MovieClip;", _sceneData_template_patch),
+        Insertion("bfp.pdw.yumeshima.sceneData", "public function sceneData()", _discardTree + "public function sceneData()"),
+        Insertion("bfp.pdw.yumeshima.setBg", "this.now_scene = this._buildbg.courseDataMain.getStartSceneData();",
+                  "this.now_scene = this._buildbg.courseDataMain.getStartSceneData();\nthis.restScenes();"),
+        Insertion("bfp.pdw.yumeshima.setBg", "public function getStartSceneData() : sceneData", _setBg_restScenes_patch),
+        Insertion("bfp.pdw.yumeshima.setBg", "this.now_scene = this.next_scene;", _setBg_changeScene_patch),
         Insertion("bfp.pdw.yumeshima.encountMotion", "private function motionStar(mc:*, delaytime:*, backarea:*, scale:*) : *\n{",
                   _encountMotion_star_patch),
         Insertion("bfp.pdw.yumeshima.encountMotion",
