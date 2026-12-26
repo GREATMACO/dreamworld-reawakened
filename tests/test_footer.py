@@ -1,7 +1,7 @@
 """The footers show no company logos or age ratings and say that this is a fan project (utils/patching/substitutions.py)."""
 import pytest
 
-from utils.patching.substitutions import _fan_footer, _patch_page
+from utils.patching.substitutions import _fan_footer, _legal_links, _patch_page
 
 NEW = '''<div id="footer"><ul id="footer-links"><li><a href="/maintenance/">Maintenance</a></li></ul>
     <div id="copyright">
@@ -42,3 +42,15 @@ def test_links_to_other_sites_leave_a_frame() -> None:
     assert out.count(b"<script>if(window.parent!==window)") == 1
     assert out.endswith(b"</script></body></html>")
     assert _patch_page(b"<div>a fragment</div>") == b"<div>a fragment</div>"
+
+
+@pytest.mark.parametrize(("link", "anchor"), [
+    ("http://www.pokemon.com/us/terms-of-use/", ""), ("http://www.pokemon.com/de/pgl/requirements/", ""), ("http://www.pokemon.com/fr/about/legal/", ""),
+    ("http://www.pokemon.com/es/privacy-policy/", "#privacy"), ("http://www.pokemon.jp/portal/toroku/pop/browser_pgl.html", ""),
+    ("http://pokemonkorea.co.kr/pgl/footer/privacy.asp", "#privacy"), ("/terms-of-use/", ""), ("/privacy/", "#privacy"), ("/copyright/", ""), ("/browser/", ""),
+])
+def test_footer_legal_links_are_ours(link: str, anchor: str) -> None:
+    page = f'<a href="{link}">body</a><div id="footer"><a href="{link}">x</a><a href="/maintenance/">m</a></div>'.encode()
+    out = _legal_links(page).decode()
+    assert out == (f'<a href="{link}">body</a><div id="footer"><a href="https://dualscreenduels.pages.dev/legal{anchor}">x</a>'
+                   '<a href="/maintenance/">m</a></div>')
