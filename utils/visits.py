@@ -32,8 +32,13 @@ def visible_players(gscd: str | None = None) -> list[str]:
 
 
 def neighbors(gscd: str | None = None) -> list[Member]:
-    """Return every player shown on the map around `gscd`'s island."""
-    return [save_data.read_member(other) for other in visible_players(gscd)]
+    """Return the players for the map around `gscd`'s island, the most recently active first.
+
+    pdw_world.swf only shows the first 4 or 5 of them.
+    """
+    members = [save_data.read_member(other) for other in visible_players(gscd)]
+    # set at every tuck-in and every Dream World session
+    return sorted(members, key=lambda member: member.get("last_started_at_timezone") or 0, reverse=True)
 
 
 def find_player(member_savedata_id: int, gscd: str | None = None) -> str:

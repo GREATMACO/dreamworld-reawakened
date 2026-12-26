@@ -80,12 +80,25 @@ def generate_otoken(world_id: int) -> str:
 # player data
 # ---------------
 
+def managed_username(gscd: str) -> str:
+    """The account name a game has until its player picks one (made by the bridge, dwdb.ts usernameOf)."""
+    return "dsd" + gscd[:8]
+
+
 def read_player_data(gscd: str | None = None) -> PlayerData:
-    """Return the whole player_data column ({} without a save)."""
+    """Return the whole player_data column ({} without a save).
+
+    A player who hasn't picked a username goes by their trainer name. The bridge only does that itself
+    if it knows the trainer when it first writes the save, which is often later.
+    """
     gscd = resolve_gscd(gscd)
     if not gscd:
         return {}
-    return cast(PlayerData, db.read(gscd, "player_data") or {})
+    player_data = cast(PlayerData, db.read(gscd, "player_data") or {})
+    member = player_data.get("member")
+    if member and member.get("pgl_name") == managed_username(gscd) and member.get("player_name"):
+        member["pgl_name"] = member["player_name"]
+    return player_data
 
 
 def read_medals(gscd: str | None = None) -> list[dict]:

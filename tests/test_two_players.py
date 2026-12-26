@@ -10,7 +10,7 @@ from api.pdw_dreamland import _CONTENTS
 from api.server import create_app
 from game_sync_server.entralinked.model.player.player import new_player_data
 from game_sync_server.entralinked.utility.db_manager import db
-from utils import managers
+from utils import managers, save_data
 from utils.account_manager import accounts
 from utils.berries import to_item_id
 from utils.decor import CATALOG, MASTER_IDS
@@ -234,6 +234,38 @@ def test_dream_pal_request_accept_and_delete(players) -> None:
     for me, other in ((ash, gary), (gary, ash)):
         assert [f["pgl_name"] for f in me.get("pdw.home.friend_list")["list"]] == [other.name]
         assert me.get("pdw.home.friend_island", friend_member_savedata_id=other.id)["friend_status"]
+
+
+def test_a_player_without_a_username_goes_by_their_trainer_name(players) -> None:
+    ash, gary = players
+
+    def names() -> list[str]:
+        assert ash.get("pdw.home.friend_island", friend_member_savedata_id=gary.id)  # leaves a footprint
+        return [ash.get("pdw.home.my_island_area")["friend_list"][0]["pgl_name"],
+                ash.get("pgl.member.profile.friend_profile", friend_member_savedata_id=gary.id)["pgl_name"],
+                gary.get("pgl.top.init")["member"]["pgl_name"]]
+
+    save_data.update_member({"pgl_name": "dsdTWOPLAY0", "player_name": "Blue"}, gary.gscd)
+    assert names() == ["Blue"] * 3
+    save_data.update_member({"player_name": None}, gary.gscd)  # the bridge doesn't know the trainer yet
+    assert names() == ["dsdTWOPLAY0"] * 3
+    save_data.update_member({"pgl_name": "Gary", "player_name": "Blue"}, gary.gscd)  # a picked username stays
+    assert names() == ["Gary"] * 3
+
+
+def test_the_map_shows_the_most_recently_active_players_first(players) -> None:
+    ash, gary = players
+    misty = Player("Misty", "TWOPLAY003", 7003)
+    brock = Player("Brock", "TWOPLAY004", 7004)
+
+    def on_map() -> list[str]:
+        return [f["pgl_name"] for f in ash.get("pdw.home.my_island_area")["friend_list"]]
+
+    for player, active in ((gary, None), (misty, 100), (brock, 200)):
+        save_data.update_member({"last_started_at_timezone": active}, player.gscd)
+    assert on_map() == ["Brock", "Misty", "Gary"]
+    save_data.record_session_start(300, gary.gscd)
+    assert on_map() == ["Gary", "Brock", "Misty"]
 
 
 def test_my_page_for_both_players(players) -> None:
