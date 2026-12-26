@@ -38,20 +38,34 @@ def test_only_the_renderer_that_can_run_the_game_is_used() -> None:
     ("/", False, "undefined", False),
 ])
 def test_only_players_whose_game_cannot_run_are_told(path: str, webgl2: bool, webgpu: str, asked: bool) -> None:
+    out = _notice(path, webgl2, webgpu)
+    assert ("Turn on graphics acceleration" in out and "MODAL" in out) == asked
+    assert asked or not out.strip()
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="needs node")
+def test_the_notice_stands_beside_the_professor_if_she_is_there() -> None:
+    assert "AT 250px 335px 395px" in _notice("/pdw/", False, "undefined", game="RUFFLE-OBJECT")
+    assert " AT " not in _notice("/pdw/", False, "undefined", game="DIV")  # no Ruffle, no professor
+
+
+def _notice(path: str, webgl2: bool, webgpu: str, game: str = "RUFFLE-OBJECT") -> str:
+    """What the page shows, and where, in a fake browser."""
     script = _HARNESS + f"""
 navigator.gpu = {webgpu};
 location.pathname = {json.dumps(path)};
 document.createElement = function () {{ return {{ getContext: function (kind) {{ return kind === 'webgl2' && {json.dumps(webgl2)} ? {{}} : null; }} }}; }};
 {_RUFFLE_CONFIG_JS.decode()}
 var ready = window.ready, shown = '', note = {{ 0: {{ addEventListener: function () {{}}, showModal: function () {{ shown += ' MODAL'; }} }} }};
-note.appendTo = note.css = note.find = note.click = function () {{ return note; }};
+note.appendTo = note.find = note.click = note.resize = function () {{ return note; }};
+note.css = function (style) {{ if (style.position) shown += ' AT ' + style.left + ' ' + style.top + ' ' + style.width; return note; }};
+window.pageXOffset = 0; window.pageYOffset = 100;
+document.getElementById = function () {{ return {{ tagName: {json.dumps(game)}, getBoundingClientRect: function () {{ return {{ left: 50, top: 80, width: 1003 }}; }} }}; }};
 $ = function (html) {{ shown += html; return note; }};
 ready();
-setTimeout(function () {{ console.log(shown); }}, 20);
+setTimeout(function () {{ console.log(shown); process.exit(0); }}, 20);
 """
-    out = subprocess.run(["node", "-e", script, "--", "", "{}"], capture_output=True, text=True, check=True).stdout
-    assert ("Turn on graphics acceleration" in out and "MODAL" in out) == asked
-    assert asked or not out.strip()
+    return subprocess.run(["node", "-e", script, "--", "", "{}"], capture_output=True, text=True, check=True).stdout
 
 
 _WINDOWS = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
