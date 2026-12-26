@@ -17,9 +17,55 @@ def test_ruffle_renders_cheaper_on_high_dpi_screens_only() -> None:
 
 def test_ruffle_settings_can_be_tried_with_url_switches() -> None:
     new = _new_pgl_js()
-    for part in (b"low', 'medium', 'high', 'best'", b"wgpu-webgl', 'webgl', 'canvas'",
-                 b"preferredRenderer", b"fps=1", b"localStorage"):
+    for part in (b"low', 'medium', 'high', 'best'", b"fps=1", b"localStorage"):
         assert part in new
+
+
+def test_only_the_renderer_that_can_run_the_game_is_used() -> None:
+    new = _new_pgl_js()
+    assert b"preferredRenderer: 'wgpu-webgl'" in new
+    assert b"rr:" not in new  # 'webgl' and 'canvas' stop after the intro: "Render backend does not support BitmapData.draw"
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="needs node")
+@pytest.mark.parametrize(("path", "webgl2", "asked"), [("/pdw/", True, False), ("/pdw/", False, True), ("/", False, False), ("/profile/", False, False)])
+def test_players_without_graphics_acceleration_are_told_before_the_game(path: str, webgl2: bool, asked: bool) -> None:
+    script = _HARNESS + f"""
+location.pathname = {json.dumps(path)};
+document.createElement = function () {{ return {{ getContext: function (kind) {{ return kind === 'webgl2' && {json.dumps(webgl2)} ? {{}} : null; }} }}; }};
+{_RUFFLE_CONFIG_JS.decode()}
+var ready = window.ready, shown = '', note = {{ 0: {{ addEventListener: function () {{}}, showModal: function () {{ shown += ' MODAL'; }} }} }};
+note.appendTo = note.css = note.find = note.click = function () {{ return note; }};
+$ = function (html) {{ shown += html; return note; }};
+ready();
+console.log(shown);
+"""
+    out = subprocess.run(["node", "-e", script, "--", "", "{}"], capture_output=True, text=True, check=True).stdout
+    assert ("Turn on graphics acceleration" in out and "MODAL" in out) == asked
+    assert (_ANY_BROWSER in out) == asked
+    assert asked or not out.strip()
+
+
+_WINDOWS = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+_ANY_BROWSER = "Look for graphics or hardware acceleration in the settings of your browser"
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="needs node")
+@pytest.mark.parametrize(("agent", "step"), [
+    (_WINDOWS, 'In Chrome, open Settings, "System", and turn on'),
+    (_WINDOWS + " Edg/159.0.0.0", 'In Edge, open Settings, "System and performance", "System", and turn on'),
+    ("Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:162.0) Gecko/20100101 Firefox/162.0", 'In Firefox, open Settings and type "performance"'),
+    (_WINDOWS + " OPR/124.0.0.0", None),
+    ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.2 Safari/605.1.15", None),
+    ("Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/159.0 Mobile/15E148 Safari/604.1", None),
+    ("Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Mobile Safari/537.36", None),
+])
+def test_the_notice_names_the_menus_of_this_browser_only(agent: str, step: str | None) -> None:
+    source = _RUFFLE_CONFIG_JS.decode()
+    function = source[source.index("function graphicsSteps"):source.index("// Without WebGL 2")]
+    script = function + f"console.log(graphicsSteps({{ userAgent: {json.dumps(agent)} }}));"
+    out = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True).stdout.strip()
+    assert out.startswith(step) if step else out == "null"
 
 
 # Runs the page script in node with a fake browser: confirm "return home" `homes` times.
@@ -36,10 +82,10 @@ window.WebAssembly = WebAssembly = { instantiateStreaming: function () { return 
 var document = { createElement: function () { log.push('element'); return { style: {}, appendChild: function () {},
   setAttribute: function () {} }; }, createTextNode: function () { return {}; }, body: { appendChild: function () {} } };
 var scenario = JSON.parse(process.argv[2]), ruffle = { memory: { buffer: { byteLength: (scenario.mb || 0) * 1048576 } } };
-var $ = { extend: Object.assign, ajax: function (o) {
+var $ = function (ready) { window.ready = ready; }; $.extend = Object.assign; $.ajax = function (o) {
   if (o.type === 'POST') { if (scenario.keepFails) o.error(); else { log.push('keep'); o.success(); } return; }
   if (scenario.initFails) o.error(); else o.success({ member: { nextstart_remaintime: scenario.remains } });
-} };
+};
 """
 
 
