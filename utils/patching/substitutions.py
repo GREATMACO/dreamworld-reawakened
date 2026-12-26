@@ -136,7 +136,21 @@ window.RufflePlayer = window.RufflePlayer || {};
     } catch (e) {}
     if (asked && choices[name].indexOf(asked) >= 0) { config[keys[name]] = asked; }
   }
+  // Holding a finger on the game for a moment would open the player's own menu over it.
+  if (/Android|iPhone|iPad|Mobile/.test(navigator.userAgent)) { config.contextMenu = 'rightClickOnly'; }
   window.RufflePlayer.config = $.extend({}, window.RufflePlayer.config, config);
+  // Safari's engine divides offsetX/Y by the zoom of the page, and phones show the 1024 px page zoomed out: a tap lands beside the
+  // finger. Seen in WebKit on Windows only, a real iPhone may be right already; measured from the canvas it is right in both cases.
+  if (/iPhone|iPad|iPod/.test(navigator.userAgent)) {
+    [['offsetX', 'clientX', 'left'], ['offsetY', 'clientY', 'top']].forEach(function(names) {
+      var own = Object.getOwnPropertyDescriptor(MouseEvent.prototype, names[0]);
+      if (!own || !own.get) { return; }
+      Object.defineProperty(MouseEvent.prototype, names[0], { configurable: true, enumerable: true, get: function() {
+        var at = this.target;
+        return at && at.tagName === 'CANVAS' ? this[names[1]] - at.getBoundingClientRect()[names[2]] : own.get.call(this);
+      } });
+    });
+  }
   // Where the switch is, as the menus were called in December 2026 (Chrome and Edge 159, Firefox 162). In Firefox it only shows
   // after the recommended settings are off, and its page has moved, so the search field finds it in every version. Phones,
   // Safari and other browsers have no such switch or call it differently. Only read here, never stored or sent.
@@ -419,6 +433,9 @@ def _file_subs(lang: str) -> dict[str, tuple[Substitution, ...]]:
                 b"return { check: '/pglcheck', form: '/login/pgl.html' };"
             ),
             *_PHONE_SOUND_PATCHES,
+            # The site turned iPhones and iPads away because they have no Flash. Ruffle runs there; it only needs WebAssembly.
+            Substitution(b"if (this.pageHasFlash && navigator.userAgent.match(/iPad|iPhone|iPod/)) {",
+                         b"if (this.pageHasFlash && !window.WebAssembly) {"),
         ),
         "theme.css": (Substitution(b"#wrapper {\n", _PHONE_LAYOUT_CSS + _FOOTER_CSS + b"#wrapper {\n"),),
         "register.js": (
@@ -650,8 +667,140 @@ _FRAME_LINKS = (
 )
 
 
+# Phones have no browser extensions, so the pages bring Ruffle themselves (vendor/ruffle, served by api/server.py). Only without the
+# extension: that one announces a Flash plugin before any script of the page runs. If it comes too late, both load and Ruffle's
+# own rule picks the newer one. It has to stand before swfobject.js, which looks for the plugin once, when it loads.
+RUFFLE_VERSION = "0.8.0"
+_FIRST_SWFOBJECT = re.compile(rb'<script\b[^>]*\bswfobject\.js')
+_RUFFLE_LOADER = (
+    '<script>if(!window.RufflePlayer&&!navigator.plugins["Shockwave Flash"])'
+    f'document.write(\'<script src="/ruffle/{RUFFLE_VERSION}/ruffle.js"><\\/script>\')</script>'
+).encode()
+
+
+# Upright, the game is as small as a stamp on a phone, so there the page only asks to turn it. The game starts
+# when the phone is sideways for the first time, so neither the intro nor the hour of play runs unseen. From then on styles alone show
+# and hide the message: the game keeps running and nothing is loaded again. Nothing of the page may show through or beside it,
+# so the page is hidden as well and its background, which phones show behind their bars, is as dark. device-width is the screen, also inside a frame, so
+# narrow windows on computers and tablets never match. The page is 1024 px wide on phones, hence the sizes in vw.
+_GAME_START = re.compile(rb'login\( "[^"]*", "SITE_PDW", json \);')
+_UPRIGHT_PHONE = "(max-device-width:600px) and (orientation:portrait)"
+_START_SIDEWAYS = (
+    f'(function(q,go){{if(!q.matches)return go();q.addEventListener("change",function f(){{if(!q.matches){{q.removeEventListener("change",f);go()}}}})}})'
+    f'(matchMedia("{_UPRIGHT_PHONE}"),function(){{'
+).encode()
+_TURN_PHONE = (
+    '<style>#dsd-turn{display:none}'
+    f'@media {_UPRIGHT_PHONE}{{'
+    'html,body{overflow:hidden!important;background:#1d1b1a!important}html{min-height:calc(100vh + 9px)}body>:not(#dsd-turn){visibility:hidden!important;opacity:0!important}'
+    '#dsd-turn{position:fixed;inset:-2px;z-index:2147483000;display:flex;flex-direction:column;justify-content:center;box-sizing:border-box;padding:0 9vw 10.94vw;'
+    'overflow:hidden;background:#1d1b1a;box-shadow:0 0 0 100vmax #1d1b1a;color:#f4efe9;font:700 11.5vw/1.05 Arial,Helvetica,sans-serif;text-align:left}'
+    '#dsd-turn svg{width:58vw;margin:0 0 9vw -2vw;overflow:visible}#dsd-turn p{margin:0}'
+    '#dsd-turn g{transform-origin:50px 50px;transform:rotate(90deg);animation:dsd-turn 1.1s cubic-bezier(.6,0,.2,1) .5s backwards}}'
+    '@keyframes dsd-turn{from{transform:rotate(0)}}@media (prefers-reduced-motion:reduce){#dsd-turn g{animation:none!important}}</style>'
+    '<div id="dsd-turn" lang="en"><svg viewBox="0 20 100 60" aria-hidden="true"><g><path fill="#f15a24" d="M29 0h34l8 8v92H29z"/>'
+    '<path fill="#1d1b1a" d="M34 11h32v72H34z"/><path fill="#1d1b1a" d="M46 89h8v5h-8z"/></g></svg>'
+    '<p>Turn your phone sideways</p></div>'
+).encode()
+_BODY_TAG = re.compile(rb"<body\b[^>]*>")
+
+# Playing on a phone. Nothing here changes what the game shows; computers and tablets leave at the first line.
+# - The first tap hides the browser's bars and keeps the screen sideways (Android). It does so even with rotation lock on, so the
+#   message can be tapped as well. Whoever leaves full screen stays out of it until the phone is turned again. iPhones allow neither
+#   for pages, only for pages opened from the home screen, hence the two meta tags.
+# - No zooming, scrolling or selecting by accident.
+# - The buttons of 2012 are 17 px high on a phone. A finger that lands up to 18 px beside one still hits it: Ruffle shows the hand
+#   cursor for whatever can be clicked, and answers at once when it is asked with a pointermove.
+# - Ruffle is loaded by the volume slider of the header, so the bar of the game would stay empty: it shows the other one's progress.
+#   Ruffle counts the unpacked bytes against the packed size, which is 4.1 times smaller.
+# - iPhones zoom into text fields with small type, and Ruffle's invisible one for the keyboard is one.
+_PHONE_HEAD = b"""\
+<meta name="theme-color" media="(max-device-width:600px) and (orientation:portrait)" content="#1d1b1a">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<style>@media (pointer:coarse) and (max-device-width:600px),(pointer:coarse) and (max-device-height:600px){
+html,body{overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}}</style>
+"""
+_PHONE_PLAY = b"""\
+<script>(function() {
+  if (!matchMedia("(pointer:coarse) and (max-device-width:600px),(pointer:coarse) and (max-device-height:600px)").matches) return;
+  var upright = matchMedia("(orientation:portrait)"), armed = true;
+  upright.addEventListener("change", function() { armed = true; });
+  function turn() {
+    if (screen.orientation && screen.orientation.lock) screen.orientation.lock("landscape").catch(function() {});
+  }
+  function fill() {
+    if (!document.fullscreenEnabled) return;
+    if (document.fullscreenElement) { if (upright.matches) turn(); return; }
+    if (!armed && !upright.matches) return;  // on the turn message every tap counts, or a phone with rotation lock is stuck there
+    armed = false;
+    document.documentElement.requestFullscreen({ navigationUI: "hide" }).then(turn, function() { armed = true; });
+  }
+  document.addEventListener("gesturestart", function(e) { e.preventDefault(); });
+
+  var from = null, shift = null;
+  // A pixel of the phone in pixels of the page: the page is 1024 px wide, but not in full screen.
+  function unit() { return innerWidth / Math.max(screen.width, screen.height); }
+  function aim(e) {
+    var game = document.getElementById("flashcontent"), canvas = e.composedPath()[0];
+    if (e.target !== game || canvas.tagName !== "CANVAS") return null;
+    function send(type, x, y) {
+      canvas.dispatchEvent(new PointerEvent(type, { clientX: e.clientX + x, clientY: e.clientY + y, pointerId: e.pointerId, pointerType: "touch", isPrimary: true }));
+    }
+    function hand(x, y) { send("pointermove", x, y); return canvas.style.cursor === "pointer"; }
+    send("pointerenter", 0, 0);  // Ruffle shows no hand before it
+    if (hand(0, 0)) return null;
+    var px = unit();
+    for (var ring = 9; ring <= 18; ring += 9) for (var i = 0; i < 8; i++) {
+      var x = Math.cos(i * Math.PI / 4) * ring * px, y = Math.sin(i * Math.PI / 4) * ring * px;
+      if (hand(x, y)) return [x, y];
+    }
+    hand(0, 0);
+    return null;
+  }
+  function move(e) {
+    var at = e.composedPath()[0].getBoundingClientRect();
+    Object.defineProperty(e, "offsetX", { value: e.clientX + shift[0] - at.left });
+    Object.defineProperty(e, "offsetY", { value: e.clientY + shift[1] - at.top });
+  }
+  window.addEventListener("pointerdown", function(e) {
+    if (e.pointerType !== "touch" || !e.isPrimary) return;
+    var keyboard = e.target.shadowRoot && e.target.shadowRoot.getElementById("virtual-keyboard");
+    if (keyboard) keyboard.style.fontSize = "32px";
+    from = [e.clientX, e.clientY];
+    shift = aim(e);
+    if (shift) move(e);
+  }, true);
+  window.addEventListener("pointermove", function(e) {
+    if (!shift || !e.isTrusted || !e.isPrimary) return;
+    if (Math.hypot(e.clientX - from[0], e.clientY - from[1]) > 10 * unit()) shift = null; else move(e);  // a drag follows the finger
+  }, true);
+  window.addEventListener("pointerup", function(e) {
+    if (e.pointerType !== "touch") return;
+    if (shift && e.isPrimary) move(e);
+    shift = null;
+    fill();
+  }, true);
+
+  function bar(id) {
+    var player = document.getElementById(id);
+    return player && player.shadowRoot && player.shadowRoot.querySelector("#splash-screen:not(.hidden) .loadbar-inner");
+  }
+  var timer = setInterval(function() {
+    var loading = bar("header-volume-swf"), shown = bar("flashcontent");
+    if (loading && shown) shown.style.width = Math.min(parseFloat(loading.style.width) / 4.1 || 0, 100) + "%";
+  }, 200);
+  setTimeout(function() { clearInterval(timer); }, 180000);
+})();</script>
+"""
+
+
 def _patch_page(data: bytes) -> bytes:
-    """Footer and links of an HTML page."""
+    """Footer, links and Flash player of an HTML page."""
+    data, is_game = _GAME_START.subn(lambda m: _START_SIDEWAYS + m.group() + b"});", data, count=1)
+    if is_game:
+        data = _BODY_TAG.sub(lambda m: m.group() + _TURN_PHONE + _PHONE_PLAY, data, count=1)
+        data = data.replace(b"</head>", _PHONE_HEAD + b"</head>", 1)
+    data = _FIRST_SWFOBJECT.sub(lambda m: _RUFFLE_LOADER + m.group(), data, count=1)
     head, body_end, tail = _legal_links(_fan_footer(data)).rpartition(b"</body>")
     return head + _FRAME_LINKS + body_end + tail if body_end else tail
 

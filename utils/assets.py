@@ -52,6 +52,17 @@ def read_and_patch(file_path: Path) -> bytes:
     return data
 
 
+# Pictures, sounds and fonts of the 2012 site never change.
+UNCHANGING = "public, max-age=604800"  # a week
+
+
+def revalidated(response: Response) -> Response:
+    """Let the browser keep the response, but ask each time whether it is still the same one (304). A release counts at once."""
+    response.headers.setdefault("Cache-Control", "no-cache")
+    response.add_etag()
+    return response.make_conditional(request)
+
+
 def serve_file(file_path: Path, *, per_visitor: bool = False) -> Response:
     """Return a response with the patched file and a content type guessed from its name."""
     content_type = "text/html" if file_path.suffix.lower() == ".php" else mimetypes.guess_type(file_path)[0]
@@ -59,8 +70,10 @@ def serve_file(file_path: Path, *, per_visitor: bool = False) -> Response:
     if per_visitor or file_path.suffix.lower() in PATCHABLE_EXTENSIONS:
         response.headers["Cache-Control"] = "private, no-cache"
         response.vary.add("Cookie")
-        response.add_etag()
-        response = response.make_conditional(request)
+        return revalidated(response)
+    if file_path.suffix.lower() == ".swf":
+        return revalidated(response)
+    response.headers["Cache-Control"] = UNCHANGING
     return response
 
 

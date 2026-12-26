@@ -21,10 +21,11 @@ from config import SUPPORTED_LANGUAGES, get_secret_key
 from game_sync_server.entralinked.utility.db_manager import db
 from utils import save_data
 from utils.account_manager import accounts
-from utils.assets import not_found, path_inside, resolve_static, serve_file, site_dir
+from utils.assets import not_found, path_inside, resolve_static, revalidated, serve_file, site_dir
 from utils.auth import drop_stale_session
 from utils.language import LANGUAGE_COOKIE, current_language
 from utils.patching import SWF_PATHS, get_patched_swf
+from utils.patching.substitutions import RUFFLE_VERSION
 
 # Copied from a real pdw1.pokemon-gl.com /api/ response
 NO_CACHE_HEADERS = {
@@ -163,6 +164,29 @@ def choose_language(lang: str) -> Response | WerkzeugResponse:
 
 
 # ---------------
+# Ruffle, for browsers without its extension
+# ---------------
+
+RUFFLE_DIR = config.ROOT_DIR / "vendor" / "ruffle"
+
+
+@site.get(f"/ruffle/{RUFFLE_VERSION}/<name>")
+def ruffle_file(name: str) -> Response:
+    """Serve a file of the Flash player. They are stored compressed only: 3.5 instead of 14 MB for a phone."""
+    encoding, ending = ("br", ".br") if request.accept_encodings["br"] else ("gzip", ".gz")
+    if name in ("LICENSE_MIT", "LICENSE_APACHE"):
+        return Response((RUFFLE_DIR / name).read_bytes(), content_type="text/plain; charset=utf-8")
+    file_path = path_inside(RUFFLE_DIR, name + ending)
+    if not file_path or not file_path.is_file():
+        return not_found(request.path)
+    content_type = "application/wasm" if name.endswith(".wasm") else "text/javascript; charset=utf-8"
+    return Response(file_path.read_bytes(), content_type=content_type, headers={
+        "Content-Encoding": encoding, "Vary": "Accept-Encoding",
+        "Cache-Control": "public, max-age=31536000, immutable",  # the version is in the path
+    })
+
+
+# ---------------
 # Site files
 # ---------------
 
@@ -180,7 +204,7 @@ def catch_all(path: str) -> Response | WerkzeugResponse:
     # return patched SWFs from our cache
     filename = Path(path).name
     if filename in SWF_PATHS:
-        return Response(get_patched_swf(filename), content_type="application/x-shockwave-flash")
+        return revalidated(Response(get_patched_swf(filename), content_type="application/x-shockwave-flash"))
 
     # find first HTML file inside given directory
     dir_path = path_inside(site_dir(current_language()), path)
