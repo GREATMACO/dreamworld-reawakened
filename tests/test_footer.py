@@ -1,7 +1,7 @@
 """The footers show no company logos or age ratings and say that this is a fan project (utils/patching/substitutions.py)."""
 import pytest
 
-from utils.patching.substitutions import _fan_footer, _legal_links, _patch_page
+from utils.patching.substitutions import _fan_footer, _file_subs, _legal_links, _patch_page
 
 NEW = '''<div id="footer"><ul id="footer-links"><li><a href="/maintenance/">Maintenance</a></li></ul>
     <div id="copyright">
@@ -54,3 +54,11 @@ def test_footer_legal_links_are_ours(link: str, anchor: str) -> None:
     out = _legal_links(page).decode()
     assert out == (f'<a href="{link}">body</a><div id="footer"><a href="https://dualscreenduels.pages.dev/legal{anchor}">x</a>'
                    '<a href="/maintenance/">m</a></div>')
+
+
+def test_footer_is_small_and_dark_for_logged_in_players_too() -> None:
+    css = b"#wrapper {\n"
+    for sub in _file_subs("en")["theme.css"]:
+        css = css.replace(sub.old, sub.new)
+    # stronger than ".logged-in-white #footer" of the original, which is white and comes later in the file
+    assert b"body[class] #footer { height: auto; color: #8c8c8c; background-color: #000; }" in css

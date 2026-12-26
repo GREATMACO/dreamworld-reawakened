@@ -128,7 +128,7 @@ draws no bitmap caches (`utils/patching/frame_guard.py`, `utils/assets.py`). Rip
 can't be watered (`utils/managers.py`).
 
 Modified 2026-12-26: the footers no longer show the company logos and age ratings, and their copyright line says that this is an
-unofficial fan project. Their legal links go to our own legal page. Inside a frame, links to other sites open a new tab (`utils/patching/substitutions.py`).
+unofficial fan project. Their legal links go to our own legal page. They are smaller and dark for logged in players as well. Inside a frame, links to other sites open a new tab (`utils/patching/substitutions.py`).
 
 # Things that are not working
 

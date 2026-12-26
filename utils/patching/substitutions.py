@@ -286,6 +286,13 @@ _PHONE_SOUND_PATCHES = (
     ),
 )
 
+# The footer had a fixed height for the row of logos that is gone, white for players who are logged in. Now it is as high as
+# its three rows and dark for everybody, with the line of the fan project in a quiet grey.
+_FOOTER_CSS = b"""\
+body[class] #footer { height: auto; color: #8c8c8c; background-color: #000; }
+body[class] #footer a { color: #ccc; }
+"""
+
 # On a phone the 1024 px wide page ends halfway down the screen. Held upright, the game now sits in the middle of the
 # free space and the footer at the bottom. The volume slider is bigger there, to be hit with a finger, and so is the line
 # that says whose site this is.
@@ -294,7 +301,7 @@ _PHONE_SOUND_PATCHES = (
 _PHONE_LAYOUT_CSS = b"""\
 @media (max-device-width: 900px) {
   #header-volume-swf { transform: scale(1.6); transform-origin: right center; }
-  #footer #copyright p { font-size: 22px !important; }
+  #footer #copyright p { font-size: 13px !important; }
 }
 @media (max-device-width: 900px) and (orientation: portrait) {
   #container:has(#flashcontent) {
@@ -359,7 +366,7 @@ def _file_subs(lang: str) -> dict[str, tuple[Substitution, ...]]:
             ),
             *_PHONE_SOUND_PATCHES,
         ),
-        "theme.css": (Substitution(b"#wrapper {\n", _PHONE_LAYOUT_CSS + b"#wrapper {\n"),),
+        "theme.css": (Substitution(b"#wrapper {\n", _PHONE_LAYOUT_CSS + _FOOTER_CSS + b"#wrapper {\n"),),
         "register.js": (
             Substitution(
                 b"var src = '../../src/swf/top/assets/' + PGL.language + '/images/rom-image-'",
@@ -576,7 +583,7 @@ def _legal_links(data: bytes) -> bytes:
 def _fan_footer(data: bytes) -> bytes:
     """Take the logos out of a page's footer and replace its copyright line."""
     # the older template has dark grey text on black
-    readable = _FAN_LINE.replace(b"11px", b"11px; color: #bbb")
+    readable = _FAN_LINE.replace(b"11px", b"11px; color: #999")
     return _FOOTER_LINE.sub(lambda m: m.group(1) + (readable if b"footer-copy-row" in m.group(1) else _FAN_LINE), _FOOTER_LOGOS.sub(b"", data))
 
 
