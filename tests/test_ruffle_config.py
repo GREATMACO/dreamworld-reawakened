@@ -42,7 +42,30 @@ console.log(shown);
 """
     out = subprocess.run(["node", "-e", script, "--", "", "{}"], capture_output=True, text=True, check=True).stdout
     assert ("Turn on graphics acceleration" in out and "MODAL" in out) == asked
+    assert (_ANY_BROWSER in out) == asked
     assert asked or not out.strip()
+
+
+_WINDOWS = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+_ANY_BROWSER = "Look for graphics or hardware acceleration in the settings of your browser"
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="needs node")
+@pytest.mark.parametrize(("agent", "step"), [
+    (_WINDOWS, 'In Chrome, open Settings, "System", and turn on'),
+    (_WINDOWS + " Edg/159.0.0.0", 'In Edge, open Settings, "System and performance", "System", and turn on'),
+    ("Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:162.0) Gecko/20100101 Firefox/162.0", 'In Firefox, open Settings and type "performance"'),
+    (_WINDOWS + " OPR/124.0.0.0", None),
+    ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.2 Safari/605.1.15", None),
+    ("Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/159.0 Mobile/15E148 Safari/604.1", None),
+    ("Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Mobile Safari/537.36", None),
+])
+def test_the_notice_names_the_menus_of_this_browser_only(agent: str, step: str | None) -> None:
+    source = _RUFFLE_CONFIG_JS.decode()
+    function = source[source.index("function graphicsSteps"):source.index("// Without WebGL 2")]
+    script = function + f"console.log(graphicsSteps({{ userAgent: {json.dumps(agent)} }}));"
+    out = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True).stdout.strip()
+    assert out.startswith(step) if step else out == "null"
 
 
 # Runs the page script in node with a fake browser: confirm "return home" `homes` times.

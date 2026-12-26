@@ -137,15 +137,26 @@ window.RufflePlayer = window.RufflePlayer || {};
     if (asked && choices[name].indexOf(asked) >= 0) { config[keys[name]] = asked; }
   }
   window.RufflePlayer.config = $.extend({}, window.RufflePlayer.config, config);
+  // Where the switch is, as the menus were called in December 2026 (Chrome and Edge 159, Firefox 162). In Firefox it only shows
+  // after the first step, and its page has moved, so the search field finds it in every version. Phones, Safari and other
+  // browsers have no such switch or call it differently. Only read here, never stored or sent.
+  function graphicsSteps(nav) {
+    var agent = nav.userAgent, turnOn = 'turn on "Use graphics acceleration when available".';
+    if (/Mobi|Android/.test(agent) || nav.brave || /OPR\\/|Vivaldi|YaBrowser|DuckDuckGo/.test(agent)) { return null; }
+    if (/Edg\\//.test(agent)) { return 'In Edge, open Settings, "System and performance", "System", and ' + turnOn; }
+    if (/Chrome\\//.test(agent)) { return 'In Chrome, open Settings, "System", and ' + turnOn; }
+    if (/Firefox\\//.test(agent)) { return 'In Firefox, open Settings and type "performance" into the search field. Turn off "Use recommended performance settings", then turn on "Use hardware acceleration when available".'; }
+    return null;
+  }
   // Without WebGL 2 (graphics acceleration is off) Ruffle falls back to 'canvas'. Say so before the game starts, because a start
   // that ends in the intro still uses up the hour of play.
   $(function() {
     if (!/^\\/pdw\\//.test(location.pathname) || document.createElement('canvas').getContext('webgl2')) { return; }
+    var steps = graphicsSteps(navigator);
     var note = $('<dialog id="dsd-graphics" aria-labelledby="dsd-graphics-title"><h2 id="dsd-graphics-title">Turn on graphics acceleration</h2>' +
       '<p>The Dream World needs it, and your browser is not using it right now. Without it the game stops after the intro.</p>' +
-      '<p><b>Chrome, Edge:</b> Settings, System, "Use graphics acceleration when available".<br>' +
-      '<b>Firefox:</b> Settings, General, Performance, "Use hardware acceleration when available".</p>' +
-      '<p>Then restart the browser.</p><button type="button">Check again</button> <a href="/">Back</a></dialog>').appendTo(document.body);
+      '<p>' + (steps ? steps + '</p><p>Then restart the browser.' : 'Look for graphics or hardware acceleration in the settings of your browser, turn it on and restart the browser. ' +
+      'If there is no such setting, update the browser or try another one.') + '</p><button type="button">Check again</button> <a href="/">Back</a></dialog>').appendTo(document.body);
     note.css({ boxSizing: 'border-box', width: 'min(560px, 92%)', margin: 'auto', padding: '24px', border: 0, borderTop: '6px solid #f15a24',
       background: '#1d1b1a', color: '#f4efe9', font: (/Mobi/.test(navigator.userAgent) ? 30 : 15) + 'px/1.5 Arial, sans-serif', textAlign: 'left' });
     note.find('h2').css({ margin: '0 0 12px', fontSize: '1.4em' });
