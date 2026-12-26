@@ -693,7 +693,7 @@ _TURN_PHONE = (
     '<style>#dsd-turn{display:none}'
     f'@media {_UPRIGHT_PHONE}{{'
     'html,body{overflow:hidden!important;background:#1d1b1a!important}html{min-height:calc(100vh + 9px)}body>:not(#dsd-turn){visibility:hidden!important;opacity:0!important}'
-    '#dsd-turn{position:fixed;inset:-2px;z-index:2147483000;display:flex;flex-direction:column;justify-content:center;box-sizing:border-box;padding:0 9vw 10.94vw;'
+    '#dsd-turn{position:fixed;inset:-2px;touch-action:none;z-index:2147483000;display:flex;flex-direction:column;justify-content:center;box-sizing:border-box;padding:0 9vw 10.94vw;'
     'overflow:hidden;background:#1d1b1a;box-shadow:0 0 0 100vmax #1d1b1a;color:#f4efe9;font:700 11.5vw/1.05 Arial,Helvetica,sans-serif;text-align:left}'
     '#dsd-turn svg{width:58vw;margin:0 0 9vw -2vw;overflow:visible}#dsd-turn p{margin:0}'
     '#dsd-turn g{transform-origin:50px 50px;transform:rotate(90deg);animation:dsd-turn 1.1s cubic-bezier(.6,0,.2,1) .5s backwards}}'
@@ -714,8 +714,8 @@ _BODY_TAG = re.compile(rb"<body\b[^>]*>")
 # - Ruffle is loaded by the volume slider of the header, so the bar of the game would stay empty: it shows the other one's progress.
 #   Ruffle counts the unpacked bytes against the packed size, which is 4.1 times smaller.
 # - iPhones zoom into text fields with small type, and Ruffle's invisible one for the keyboard is one.
-_PHONE_HEAD = b"""\
-<meta name="theme-color" media="(max-device-width:600px) and (orientation:portrait)" content="#1d1b1a">
+_DARK_BARS = b'<meta name="theme-color" media="(max-device-width:600px) and (orientation:portrait)" content="#1d1b1a">\n'
+_PHONE_HEAD = _DARK_BARS + b"""\
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <style>@media (pointer:coarse) and (max-device-width:600px),(pointer:coarse) and (max-device-height:600px){
 html,body{overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}}</style>
@@ -731,18 +731,19 @@ _PHONE_PLAY = b"""\
   function fill() {
     if (!document.fullscreenEnabled) return;
     if (document.fullscreenElement) { if (upright.matches) turn(); return; }
-    if (!armed && !upright.matches) return;  // on the turn message every tap counts, or a phone with rotation lock is stuck there
+    if (!upright.matches && !(armed && game())) return;  // on the turn message every tap counts, or a phone with rotation lock is stuck there
     armed = false;
     document.documentElement.requestFullscreen({ navigationUI: "hide" }).then(turn, function() { armed = true; });
   }
-  document.addEventListener("gesturestart", function(e) { e.preventDefault(); });
+  function game() { return document.getElementById("flashcontent"); }  // the start page has none: there only the turn message is new
+  document.addEventListener("gesturestart", function(e) { if (game()) e.preventDefault(); });
 
   var from = null, shift = null;
   // A pixel of the phone in pixels of the page: the page is 1024 px wide, but not in full screen.
   function unit() { return innerWidth / Math.max(screen.width, screen.height); }
   function aim(e) {
-    var game = document.getElementById("flashcontent"), canvas = e.composedPath()[0];
-    if (e.target !== game || canvas.tagName !== "CANVAS") return null;
+    var canvas = e.composedPath()[0];
+    if (e.target !== game() || canvas.tagName !== "CANVAS") return null;
     function send(type, x, y) {
       canvas.dispatchEvent(new PointerEvent(type, { clientX: e.clientX + x, clientY: e.clientY + y, pointerId: e.pointerId, pointerType: "touch", isPrimary: true }));
     }
@@ -797,9 +798,11 @@ _PHONE_PLAY = b"""\
 def _patch_page(data: bytes) -> bytes:
     """Footer, links and Flash player of an HTML page."""
     data, is_game = _GAME_START.subn(lambda m: _START_SIDEWAYS + m.group() + b"});", data, count=1)
-    if is_game:
+    # The start page asks as well: that is where a phone opens the Dream World, also after a login or at the end of a game.
+    is_start = b'id="dsd-note"' in data
+    if is_game or is_start:
         data = _BODY_TAG.sub(lambda m: m.group() + _TURN_PHONE + _PHONE_PLAY, data, count=1)
-        data = data.replace(b"</head>", _PHONE_HEAD + b"</head>", 1)
+        data = data.replace(b"</head>", (_PHONE_HEAD if is_game else _DARK_BARS) + b"</head>", 1)
     data = _FIRST_SWFOBJECT.sub(lambda m: _RUFFLE_LOADER + m.group(), data, count=1)
     head, body_end, tail = _legal_links(_fan_footer(data)).rpartition(b"</body>")
     return head + _FRAME_LINKS + body_end + tail if body_end else tail
