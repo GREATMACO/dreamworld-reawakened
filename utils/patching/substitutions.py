@@ -4,6 +4,7 @@ They are applied each time a file is served (utils/assets.py).
 """
 import html
 import json
+import re
 from dataclasses import dataclass
 from functools import cache
 
@@ -286,12 +287,14 @@ _PHONE_SOUND_PATCHES = (
 )
 
 # On a phone the 1024 px wide page ends halfway down the screen. Held upright, the game now sits in the middle of the
-# free space and the footer at the bottom. The volume slider is bigger there, to be hit with a finger.
+# free space and the footer at the bottom. The volume slider is bigger there, to be hit with a finger, and so is the line
+# that says whose site this is.
 # Held sideways, header and game are higher than the screen, and a swipe on the game does not scroll (Ruffle keeps the
 # touches), so there the game alone fills the screen. The max-height leaves tablets out, where everything fits.
 _PHONE_LAYOUT_CSS = b"""\
 @media (max-device-width: 900px) {
   #header-volume-swf { transform: scale(1.6); transform-origin: right center; }
+  #footer #copyright p { font-size: 22px !important; }
 }
 @media (max-device-width: 900px) and (orientation: portrait) {
   #container:has(#flashcontent) {
@@ -542,9 +545,27 @@ def _global_subs(lang: str) -> tuple[Substitution, ...]:
     )
 
 
+# The footers of the 2012 pages carry the logos of the companies and the age ratings, and a copyright line in their name. On a
+# fan server both look official, so the logos go and the line says whose site this is. There are two templates: the 2012/2013
+# pages (#badges, #copyright) and the older help pages (#footer-badges-row, #footer-copy-row).
+_FOOTER_LOGOS = re.compile(rb'<div\b[^>]*\bid="(?:badges|footer-badges-row)"[^>]*>.*?</div>', re.DOTALL)
+_FOOTER_LINE = re.compile(rb'(<div\b[^>]*\bid="(?:copyright|footer-copy-row)"[^>]*>\s*)(?:<p>.*?</p>|<img[^>]*>(?:</img>)?)', re.DOTALL)
+_FAN_LINE = (
+    '<p lang="en" style="font-size: 11px">Unofficial fan project, not affiliated with or endorsed by Nintendo, Creatures, GAME FREAK or '
+    'The Pok\u00e9mon Company. Pok\u00e9mon is their trademark.</p>'
+).encode()
+
+
+def _fan_footer(data: bytes) -> bytes:
+    """Take the logos out of a page's footer and replace its copyright line."""
+    # the older template has dark grey text on black
+    readable = _FAN_LINE.replace(b"11px", b"11px; color: #bbb")
+    return _FOOTER_LINE.sub(lambda m: m.group(1) + (readable if b"footer-copy-row" in m.group(1) else _FAN_LINE), _FOOTER_LOGOS.sub(b"", data))
+
+
 def apply_substitutions(data: bytes, filename: str) -> bytes:
     """Apply global substitutions, then file-specific ones, for the visitor's language."""
     lang = current_language()
     for sub in (*_global_subs(lang), *_file_subs(lang).get(filename, ())):
         data = data.replace(sub.old, sub.new)
-    return data
+    return _fan_footer(data) if filename.lower().endswith((".html", ".php")) else data

@@ -121,6 +121,9 @@ and 5 minutes as the original did (`api/server.py`, `utils/save_data.py`). The a
 draws no bitmap caches (`utils/patching/frame_guard.py`, `utils/assets.py`). Ripe Berries are shown on wet soil, because they
 can't be watered (`utils/managers.py`).
 
+Modified 2026-12-26: the footers no longer show the company logos and age ratings, and their copyright line says that this is an
+unofficial fan project (`utils/patching/substitutions.py`).
+
 # Things that are not working
 
 - Promotions
