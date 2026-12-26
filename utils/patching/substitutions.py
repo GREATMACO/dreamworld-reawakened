@@ -556,6 +556,23 @@ _FAN_LINE = (
 ).encode()
 
 
+# Terms, requirements, privacy and legal info of the footers belong to the companies' own sites. Ours are on one page.
+_LEGAL_PAGE = b"https://dualscreenduels.pages.dev/legal"
+_FOOTER_LEGAL = re.compile(
+    rb'href="(?:https?://www\.pokemon\.com/[a-z]{2}/(?:terms-of-use|privacy-policy|pgl/requirements|about/legal)/'
+    rb'|https?://www\.pokemon\.jp/portal/toroku/pop/(?:privacy|copyright|browser)_pgl\.html'
+    rb'|https?://pokemonkorea\.co\.kr/pgl/footer/(?:privacy|copyright|browser)\.asp'
+    rb'|/(?:terms-of-use|privacy|copyright|browser)/)"'
+)
+
+
+def _legal_links(data: bytes) -> bytes:
+    """Point the legal links of a page's footer to our legal page."""
+    page, footer, rest = data.partition(b'id="footer')
+    return page + footer + _FOOTER_LEGAL.sub(
+        lambda m: b'href="' + _LEGAL_PAGE + (b"#privacy" if b"privacy" in m.group() else b"") + b'"', rest)
+
+
 def _fan_footer(data: bytes) -> bytes:
     """Take the logos out of a page's footer and replace its copyright line."""
     # the older template has dark grey text on black
@@ -574,7 +591,7 @@ _FRAME_LINKS = (
 
 def _patch_page(data: bytes) -> bytes:
     """Footer and links of an HTML page."""
-    head, body_end, tail = _fan_footer(data).rpartition(b"</body>")
+    head, body_end, tail = _legal_links(_fan_footer(data)).rpartition(b"</body>")
     return head + _FRAME_LINKS + body_end + tail if body_end else tail
 
 
