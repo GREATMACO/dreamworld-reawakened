@@ -165,7 +165,24 @@ window.RufflePlayer = window.RufflePlayer || {};
     if (note[0].showModal) {
       note[0].addEventListener('cancel', function(e) { e.preventDefault(); });
       note[0].showModal();
+      if (!phone) { besideProfessor(note); }
     }
+  }
+  // On a computer the notice stands to the left of the professor on the welcome screen, in place of her text (in pixels of the
+  // 1003 x 528 game). The game may load after the notice. Without Ruffle there is no game (#flashcontent stays a div) and no
+  // professor, and the notice stays in the middle.
+  function besideProfessor(note) {
+    function place() {
+      var game = document.getElementById('flashcontent');
+      if (!game || game.tagName === 'DIV') { return false; }
+      var at = game.getBoundingClientRect(), scale = at.width / 1003;
+      note.css({ position: 'absolute', margin: 0, right: 'auto', bottom: 'auto', maxWidth: 'none', width: Math.round(395 * scale) + 'px', minHeight: Math.round(150 * scale) + 'px',
+        left: Math.round(at.left + window.pageXOffset + 200 * scale) + 'px', top: Math.round(at.top + window.pageYOffset + 155 * scale) + 'px' });
+      return true;
+    }
+    var tries = 0, timer = setInterval(function() { if (place() || ++tries > 60) { clearInterval(timer); } }, 250);
+    $(window).resize(place);
+    place();
   }
   $(function() {
     if (!/^\\/pdw\\//.test(location.pathname) || !noWebgl2()) { return; }
