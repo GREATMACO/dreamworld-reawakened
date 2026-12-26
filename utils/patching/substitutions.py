@@ -138,35 +138,39 @@ window.RufflePlayer = window.RufflePlayer || {};
   }
   window.RufflePlayer.config = $.extend({}, window.RufflePlayer.config, config);
   // Where the switch is, as the menus were called in December 2026 (Chrome and Edge 159, Firefox 162). In Firefox it only shows
-  // after the first step, and its page has moved, so the search field finds it in every version. Phones, Safari and other
-  // browsers have no such switch or call it differently. Only read here, never stored or sent.
+  // after the recommended settings are off, and its page has moved, so the search field finds it in every version. Phones,
+  // Safari and other browsers have no such switch or call it differently. Only read here, never stored or sent.
   function graphicsSteps(nav) {
-    var agent = nav.userAgent, turnOn = 'turn on "Use graphics acceleration when available".';
+    var agent = nav.userAgent;
     if (/Mobi|Android/.test(agent) || nav.brave || /OPR\\/|Vivaldi|YaBrowser|DuckDuckGo/.test(agent)) { return null; }
-    if (/Edg\\//.test(agent)) { return 'In Edge, open Settings, "System and performance", "System", and ' + turnOn; }
-    if (/Chrome\\//.test(agent)) { return 'In Chrome, open Settings, "System", and ' + turnOn; }
-    if (/Firefox\\//.test(agent)) { return 'In Firefox, open Settings and type "performance" into the search field. Turn off "Use recommended performance settings", then turn on "Use hardware acceleration when available".'; }
+    if (/Edg\\//.test(agent)) { return 'Settings \\u203a System and performance \\u203a System'; }
+    if (/Chrome\\//.test(agent)) { return 'Settings \\u203a System'; }
+    if (/Firefox\\//.test(agent)) { return 'Settings \\u203a search "performance" \\u203a turn off the recommended settings'; }
     return null;
   }
-  // Without WebGL 2 (graphics acceleration is off) Ruffle falls back to 'canvas'. Say so before the game starts, because a start
-  // that ends in the intro still uses up the hour of play.
-  $(function() {
-    if (!/^\\/pdw\\//.test(location.pathname) || document.createElement('canvas').getContext('webgl2')) { return; }
-    var steps = graphicsSteps(navigator);
-    var note = $('<dialog id="dsd-graphics" aria-labelledby="dsd-graphics-title"><h2 id="dsd-graphics-title">Turn on graphics acceleration</h2>' +
-      '<p>The Dream World needs it, and your browser is not using it right now. Without it the game stops after the intro.</p>' +
-      '<p>' + (steps ? steps + '</p><p>Then restart the browser.' : 'Look for graphics or hardware acceleration in the settings of your browser, turn it on and restart the browser. ' +
-      'If there is no such setting, update the browser or try another one.') + '</p><button type="button">Check again</button> <a href="/">Back</a></dialog>').appendTo(document.body);
-    note.css({ boxSizing: 'border-box', width: 'min(560px, 92%)', margin: 'auto', padding: '24px', border: 0, borderTop: '6px solid #f15a24',
-      background: '#1d1b1a', color: '#f4efe9', font: (/Mobi/.test(navigator.userAgent) ? 30 : 15) + 'px/1.5 Arial, sans-serif', textAlign: 'left' });
-    note.find('h2').css({ margin: '0 0 12px', fontSize: '1.4em' });
-    note.find('p').css({ margin: '0 0 12px' });
-    note.find('button').css({ padding: '10px 18px', border: 0, background: '#f15a24', color: '#1d1b1a', font: 'inherit', fontWeight: 'bold', cursor: 'pointer' }).click(function() { location.reload(); });
-    note.find('a').css({ marginLeft: '16px', color: '#f4efe9' });
+  // Without graphics acceleration Ruffle falls back to 'canvas'. Say so before the game starts, because a start that ends in
+  // the intro still uses up the hour of play. Never when the game could run: with WebGPU it does without WebGL 2, and if the
+  // browser gives no clear answer, nothing is shown.
+  function noWebgl2() { return !document.createElement('canvas').getContext('webgl2'); }
+  function showGraphicsNote() {
+    var steps = graphicsSteps(navigator), phone = /Mobi/.test(navigator.userAgent);
+    var note = $('<dialog id="dsd-graphics" aria-labelledby="dsd-graphics-title"><b id="dsd-graphics-title">Turn on ' + (/Firefox/.test(navigator.userAgent) ? 'hardware' : 'graphics') + ' acceleration</b>' +
+      '<p>' + (steps ? steps + '<br>Then restart the browser.' : 'Check your browser settings or try another browser.') + '</p>' +
+      '<button type="button">Retry</button> <a href="/">Back</a></dialog>').appendTo(document.body);
+    note.css({ boxSizing: 'border-box', width: phone ? '600px' : '330px', maxWidth: '92%', margin: 'auto', padding: '1em 1.2em', border: 0, borderTop: '4px solid #f15a24',
+      background: '#1d1b1a', color: '#f4efe9', font: (phone ? 28 : 14) + 'px/1.45 Arial, sans-serif', textAlign: 'left' });
+    note.find('p').css({ margin: '.4em 0 .9em' });
+    note.find('button').css({ padding: '.4em 1em', border: 0, background: '#f15a24', color: '#1d1b1a', font: 'inherit', fontWeight: 'bold', cursor: 'pointer' }).click(function() { location.reload(); });
+    note.find('a').css({ marginLeft: '1em', color: '#f4efe9' });
     if (note[0].showModal) {
       note[0].addEventListener('cancel', function(e) { e.preventDefault(); });
       note[0].showModal();
     }
+  }
+  $(function() {
+    if (!/^\\/pdw\\//.test(location.pathname) || !noWebgl2()) { return; }
+    if (!navigator.gpu) { showGraphicsNote(); return; }
+    navigator.gpu.requestAdapter().then(function(adapter) { if (!adapter && noWebgl2()) { showGraphicsNote(); } }, function() {});
   });
   // Ruffle never frees a SWF it unloaded (ruffle-rs/ruffle#24864, #24918), only a reload does. swf_patches.py keeps the
   // rest small, so this is needed after about ten adventures only: when the player confirms "return home" and

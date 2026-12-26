@@ -28,9 +28,18 @@ def test_only_the_renderer_that_can_run_the_game_is_used() -> None:
 
 
 @pytest.mark.skipif(not shutil.which("node"), reason="needs node")
-@pytest.mark.parametrize(("path", "webgl2", "asked"), [("/pdw/", True, False), ("/pdw/", False, True), ("/", False, False), ("/profile/", False, False)])
-def test_players_without_graphics_acceleration_are_told_before_the_game(path: str, webgl2: bool, asked: bool) -> None:
+@pytest.mark.parametrize(("path", "webgl2", "webgpu", "asked"), [
+    ("/pdw/", True, "undefined", False),
+    ("/pdw/", False, "undefined", True),                                             # a browser without WebGPU
+    ("/pdw/", False, "{requestAdapter: () => Promise.resolve(null)}", True),         # it has WebGPU, but no graphics card for it
+    ("/pdw/", False, "{requestAdapter: () => Promise.resolve({})}", False),          # the game runs with WebGPU alone
+    ("/pdw/", False, "{requestAdapter: () => Promise.reject(new Error('?'))}", False),  # in doubt nothing is shown
+    ("/pdw/", False, "{requestAdapter: () => new Promise(() => {})}", False),
+    ("/", False, "undefined", False),
+])
+def test_only_players_whose_game_cannot_run_are_told(path: str, webgl2: bool, webgpu: str, asked: bool) -> None:
     script = _HARNESS + f"""
+navigator.gpu = {webgpu};
 location.pathname = {json.dumps(path)};
 document.createElement = function () {{ return {{ getContext: function (kind) {{ return kind === 'webgl2' && {json.dumps(webgl2)} ? {{}} : null; }} }}; }};
 {_RUFFLE_CONFIG_JS.decode()}
@@ -38,23 +47,21 @@ var ready = window.ready, shown = '', note = {{ 0: {{ addEventListener: function
 note.appendTo = note.css = note.find = note.click = function () {{ return note; }};
 $ = function (html) {{ shown += html; return note; }};
 ready();
-console.log(shown);
+setTimeout(function () {{ console.log(shown); }}, 20);
 """
     out = subprocess.run(["node", "-e", script, "--", "", "{}"], capture_output=True, text=True, check=True).stdout
     assert ("Turn on graphics acceleration" in out and "MODAL" in out) == asked
-    assert (_ANY_BROWSER in out) == asked
     assert asked or not out.strip()
 
 
 _WINDOWS = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
-_ANY_BROWSER = "Look for graphics or hardware acceleration in the settings of your browser"
 
 
 @pytest.mark.skipif(not shutil.which("node"), reason="needs node")
 @pytest.mark.parametrize(("agent", "step"), [
-    (_WINDOWS, 'In Chrome, open Settings, "System", and turn on'),
-    (_WINDOWS + " Edg/159.0.0.0", 'In Edge, open Settings, "System and performance", "System", and turn on'),
-    ("Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:162.0) Gecko/20100101 Firefox/162.0", 'In Firefox, open Settings and type "performance"'),
+    (_WINDOWS, 'Settings \u203a System'),
+    (_WINDOWS + " Edg/159.0.0.0", 'Settings \u203a System and performance \u203a System'),
+    ("Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:162.0) Gecko/20100101 Firefox/162.0", 'Settings \u203a search "performance" \u203a turn off the recommended settings'),
     (_WINDOWS + " OPR/124.0.0.0", None),
     ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.2 Safari/605.1.15", None),
     ("Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/159.0 Mobile/15E148 Safari/604.1", None),
@@ -62,10 +69,10 @@ _ANY_BROWSER = "Look for graphics or hardware acceleration in the settings of yo
 ])
 def test_the_notice_names_the_menus_of_this_browser_only(agent: str, step: str | None) -> None:
     source = _RUFFLE_CONFIG_JS.decode()
-    function = source[source.index("function graphicsSteps"):source.index("// Without WebGL 2")]
+    function = source[source.index("function graphicsSteps"):source.index("// Without graphics")]
     script = function + f"console.log(graphicsSteps({{ userAgent: {json.dumps(agent)} }}));"
-    out = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True).stdout.strip()
-    assert out.startswith(step) if step else out == "null"
+    out = subprocess.run(["node", "-e", script], capture_output=True, encoding="utf-8", check=True).stdout.strip()
+    assert out == (step or "null")
 
 
 # Runs the page script in node with a fake browser: confirm "return home" `homes` times.
