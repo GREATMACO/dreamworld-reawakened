@@ -563,9 +563,24 @@ def _fan_footer(data: bytes) -> bytes:
     return _FOOTER_LINE.sub(lambda m: m.group(1) + (readable if b"footer-copy-row" in m.group(1) else _FAN_LINE), _FOOTER_LOGOS.sub(b"", data))
 
 
+# Inside a frame on another website (dualscreenduels.pages.dev/dreamworld) a link to a third site would only show an error page,
+# or with target="_top" replace that website, so there it opens a new tab.
+_FRAME_LINKS = (
+    b'<script>if(window.parent!==window)document.addEventListener("click",function(e){'
+    b'var a=e.target.closest&&e.target.closest("a[href],area[href]");'
+    b'if(a&&/^https?:$/.test(a.protocol)&&a.host!==location.host){a.target="_blank";a.rel="noopener"}},true);</script>'
+)
+
+
+def _patch_page(data: bytes) -> bytes:
+    """Footer and links of an HTML page."""
+    head, body_end, tail = _fan_footer(data).rpartition(b"</body>")
+    return head + _FRAME_LINKS + body_end + tail if body_end else tail
+
+
 def apply_substitutions(data: bytes, filename: str) -> bytes:
     """Apply global substitutions, then file-specific ones, for the visitor's language."""
     lang = current_language()
     for sub in (*_global_subs(lang), *_file_subs(lang).get(filename, ())):
         data = data.replace(sub.old, sub.new)
-    return _fan_footer(data) if filename.lower().endswith((".html", ".php")) else data
+    return _patch_page(data) if filename.lower().endswith((".html", ".php")) else data

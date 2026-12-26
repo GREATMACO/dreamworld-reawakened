@@ -1,7 +1,7 @@
 """The footers show no company logos or age ratings and say that this is a fan project (utils/patching/substitutions.py)."""
 import pytest
 
-from utils.patching.substitutions import _fan_footer
+from utils.patching.substitutions import _fan_footer, _patch_page
 
 NEW = '''<div id="footer"><ul id="footer-links"><li><a href="/maintenance/">Maintenance</a></li></ul>
     <div id="copyright">
@@ -35,3 +35,10 @@ def test_the_links_stay() -> None:
 def test_other_pages_are_untouched() -> None:
     page = "<html><body><p>© somebody</p><div id='badges-list'></div></body></html>".encode()
     assert _fan_footer(page) == page
+
+
+def test_links_to_other_sites_leave_a_frame() -> None:
+    out = _patch_page(b"<html><body><a href='http://x.test/'>x</a></body></html>")
+    assert out.count(b"<script>if(window.parent!==window)") == 1
+    assert out.endswith(b"</script></body></html>")
+    assert _patch_page(b"<div>a fragment</div>") == b"<div>a fragment</div>"
