@@ -383,7 +383,8 @@ _SWF_DIR = ROOT_DIR / "dreamworld_assets" / "shared.pokemon-gl.com" / "src" / "s
 # static objects, so every trip to the island left one more of each, and after 6 trips they took all of the time (28 ms per
 # picture instead of 1). This takes a closed screen apart, so that what is left has nothing to run. Do not cut off the
 # ENTER_FRAME listeners with stopImmediatePropagation(): Ruffle uses one event object for all of them, so no mini game
-# opened later would run.
+# opened later would run. The treasure chest (chest_main in takarabako.swf) is one for all screens, and the ice cream game puts
+# it into itself, so it has to stay whole: taken apart, it opened invisible at the Tree of Dreams until the next page load.
 _discardTree = dedent("""\
     private function discardTree(object:*) : void
     {
@@ -408,7 +409,10 @@ _discardTree = dedent("""\
             i = container.numChildren - 1;
             while(i >= 0)
             {
-                this.discardTree(container.getChildAt(i));
+                if(container.getChildAt(i).name != "chest_main")
+                {
+                    this.discardTree(container.getChildAt(i));
+                }
                 container.removeChildAt(i);
                 i--;
             }
@@ -914,6 +918,28 @@ _PDW_exitAlert_patch = dedent("""\
     this.closeNotificationAlertSleep();
 """)
 
+# The movie home's billboard played a trailer whose stream is gone (utils/special_home.py takes it out of the layout).
+_Main_noTrailer_patch = """if(!campaignData.data.home.hasOwnProperty("movieplayer"))
+{
+   break;
+}
+flvlist = [];"""
+
+# Pokémon Bistro stayed at "Loading... 0%". Ruffle runs ENTER_FRAME before the first frame's stop(), so the play() of
+# _preLoad() was undone at once. Then the game looked for its parts next to main.swf instead of next to itself.
+_Bistro_start_patch = """if(currentFrame == 1)
+{
+   play();
+}
+this._wait();"""
+
+# The texts of the special homes come with those of the Pokémon Café (utils/special_home.py). The new names get past the
+# copies of the old files that browsers keep for a week.
+_PDW_specialHomeTexts_patch = (
+    'FontManager.loadStringsXml([path + la + "/xml/special_home_strings.xml",'
+    'path + la + "/xml/special_home_format.xml"],"pdw_files16");'
+)
+
 SWF_PATHS = {
     "main.swf":       _SWF_DIR / "theme" / "assets" / "common" / "main.swf",
     "pdw_home.swf":   _SWF_DIR / "pdw" / "assets" / "pdw_home.swf",
@@ -930,6 +956,8 @@ SWF_PATHS = {
     "pdw_island.swf": _SWF_DIR / "pdw" / "assets" / "pdw_island.swf",
     "pdw_dreamtree.swf": _SWF_DIR / "pdw" / "assets" / "pdw_dreamtree.swf",
     "pdw_opening.swf": _SWF_DIR / "pdw" / "assets" / "pdw_opening.swf",
+    "campaign.swf":   _SWF_DIR / "campaign" / "assets" / "campaign.swf",
+    "game11.swf":     _SWF_DIR / "pdw" / "assets" / "game" / "game11.swf",
 }
 
 def _pokemon_renderer_patches(package: str) -> tuple[Insertion, ...]:
@@ -1031,6 +1059,9 @@ INSERTIONS: dict[str, tuple[Insertion, ...]] = {
         Insertion("bfp.tpc.pdw.dialog.DialogPokemonList",
                   "pokemon.loadToArea(data.pokemon_list[i].pokemon_no,data.pokemon_list[i].form_no,82,82);",
                   _DialogPokemonList_patch),
+        Insertion("bfp.tpc.pdw.pdw.PDW",
+                  'FontManager.loadStringsXml([path + la + "/xml/campaign_strings.xml",path + la + "/xml/campaign_format.xml"],"pdw_files16");',
+                  _PDW_specialHomeTexts_patch),
         Insertion("jp.feb19.utils.Tracer", 'tracermc.tf.text = "";', _Tracer_update_patch),
     ),
     "pdw_main.swf": (
@@ -1039,6 +1070,15 @@ INSERTIONS: dict[str, tuple[Insertion, ...]] = {
         Insertion("bfp.tpc.pdw.main.Main", 'public function loadScene(scene:String = "scene_world") : void',
                   _discardTree + 'public function loadScene(scene:String = "scene_world") : void'),
         Insertion("bfp.tpc.pdw.main.Main", "PDWBridge.changeScene(PDWBridge.SCENE_OPENING);", _Main_opening_patch, count=2),
+        Insertion("bfp.tpc.pdw.main.Main", "flvlist = [];", _Main_noTrailer_patch),
+    ),
+    "campaign.swf": (
+        # "Sign Up" went to pokemon.com, which knows nothing of our accounts. The front page has the login and the sign-up.
+        Insertion("bfp.pgl.campaign.CampaignDetail", 'PokemonBridge.href(_loc5_,"_brank");', 'PokemonBridge.href("/","_self");'),
+    ),
+    "game11.swf": (
+        Insertion("Main", "this._wait();", _Bistro_start_patch),
+        Insertion("Main", "_loc4_ = stage.loaderInfo;", "_loc4_ = this.loaderInfo;"),
     ),
     "pdw_garden.swf": (
         Insertion("bfp.tpc.pdw.garden.Garden",

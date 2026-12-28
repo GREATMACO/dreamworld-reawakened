@@ -1,0 +1,32 @@
+<campaign>
+<room>
+	<interior roomtype="all" id="0" ismat="true" textid="sp_interior_0_mat" />
+	
+	<interior roomtype="front" id="1" ismat="false" textid="sp_interior_1_table" />
+	<interior roomtype="front" id="2" ismat="false" textid="sp_interior_2_cushon" />
+	<interior roomtype="front" id="3" ismat="false" textid="sp_interior_5_greencup" />
+
+	<interior roomtype="left" id="4" ismat="false" textid="sp_interior_1_table" />
+	<interior roomtype="left" id="5" ismat="false" textid="sp_interior_3_coffee" />
+	<interior roomtype="left" id="6" ismat="false" textid="sp_interior_4_redcup" />
+	<interior roomtype="left" id="7" ismat="false" textid="sp_interior_2_cushon" />
+
+	<interior roomtype="right" id="8" ismat="false" textid="sp_interior_1_table" />
+	<interior roomtype="right" id="9" ismat="false" textid="sp_interior_3_coffee" />
+	<interior roomtype="right" id="10" ismat="false" textid="sp_interior_6_bluecup" />
+	<interior roomtype="right" id="11" ismat="false" textid="sp_interior_2_cushon" />
+	<interior roomtype="right" id="12" ismat="false" textid="sp_interior_2_cushon" />
+
+	<poke pokeid="513" form="0" icon="4" comment="sp_pokemon_comment_02" roomtype="right" width="135" height="167" x="515" y="455" />
+	<poke pokeid="511" form="0" icon="3" comment="sp_pokemon_comment_01" roomtype="front" width="139" height="181" x="515" y="455" />
+	<poke pokeid="515" form="0" icon="2" comment="sp_pokemon_comment_03" roomtype="left" width="140" height="161" x="515" y="455" />
+</room>
+<home>
+	<poke pokeid="511" form="0" icon="3" comment="sp_pokemon_comment_01" width="156" height="156" x="425" y="327" />
+	<poke pokeid="515" form="0" icon="2" comment="sp_pokemon_comment_03" width="93" height="93" x="588" y="354" />
+	<poke pokeid="513" form="0" icon="4" comment="sp_pokemon_comment_02" width="62" height="62" x="413" y="260" />
+
+	<board type="product" image="campaign_image_1.jpg" url="" target="_self" />
+	<board type="trial" image="campaign_image_2.jpg" url="" target="_self" />
+</home>
+</campaign>

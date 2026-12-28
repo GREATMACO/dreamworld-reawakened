@@ -70,7 +70,7 @@ def init(_query: Query) -> dict:
         session.clear()  # the account is gone, so the session is logged out
         return {}
 
-    return {**_member_data(account), "username": account["username"]}
+    return {**_member_data(account), "username": account["username"], "remembered": session.permanent}
 
 
 def last_up_time_text(member: Member) -> str | None:
@@ -118,7 +118,7 @@ def _member_data(account: Account) -> dict:
 
 @endpoint("pgl.top.login", methods=("POST",))  # custom API call - not original
 def login(query: Query) -> dict:
-    """Check a username and password and log the browser session in."""
+    """Check a username and password and log the browser session in, for longer than the browser window with remember=1."""
     username = query.get("username", "")
     password = query.get("password", "")
 
@@ -136,6 +136,6 @@ def login(query: Query) -> dict:
     if not account["activated"]:
         return {"error": message("not_activated")}
 
-    log_in(account)
+    log_in(account, remember=query.get("remember") == "1")
     return {}
 

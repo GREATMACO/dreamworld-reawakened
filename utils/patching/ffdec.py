@@ -14,6 +14,7 @@ from urllib.request import urlretrieve
 from zipfile import ZipFile
 
 from config import ROOT_DIR
+from utils.patching.frame_guard import guard_gotos
 from utils.patching.minigame_music import stop_minigame_music
 from utils.patching.return_home import add_return_home_check
 from utils.patching.swf_patches import FIRST_FRAME_ONLY, INSERTIONS, SWF_PATHS, Insertion
@@ -173,6 +174,9 @@ def _patch_swf(swf_name: str) -> bytes:
             out_path.write_bytes(out_bytes)
         if swf_name == "pdw_island.swf":
             out_bytes = stop_minigame_music(add_return_home_check(out_bytes))
+            out_path.write_bytes(out_bytes)
+        if swf_name.startswith("game"):  # as utils/assets.py does for the mini games without a patch
+            out_bytes = guard_gotos(out_bytes)
             out_path.write_bytes(out_bytes)
     except Exception:
         # out_path is a bogus (unpatched, or partially-patched) copy at this

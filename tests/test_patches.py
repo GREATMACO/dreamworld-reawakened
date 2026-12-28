@@ -53,6 +53,13 @@ def test_the_screens_do_not_pile_up(name: str, words: list[str]) -> None:
         assert word.encode() in body, word
 
 
+@pytest.mark.parametrize("name", ["pdw_home.swf", "pdw_island.swf", "pdw_main.swf"])
+def test_the_treasure_chest_is_not_taken_apart(name: str) -> None:
+    """The ice cream game puts the only chest into itself. Taken apart with the game it stayed invisible, and nobody could
+    choose a Berry at the Tree of Dreams any more, see _discardTree."""
+    assert b"chest_main" in swf_body(name)
+
+
 def test_pokemon_rest_while_nobody_sees_them() -> None:
     """Every Pokemon that was left kept moving by script, a few more after each trip, see _PokemonAnimator_play_patch."""
     body = swf_body("poke.swf")
@@ -74,3 +81,9 @@ def test_every_patched_class_is_in_its_swf() -> None:
         body = swf_body(name)
         for class_name in {insertion.class_path.rsplit(".", 1)[-1] for insertion in insertions}:
             assert class_name.encode() in body, (name, class_name)
+
+
+def test_sign_up_on_the_promotions_page_stays_here() -> None:
+    assert b"_brank" in swf_body("campaign.swf")  # still there for the promotions' own links
+    [patch] = INSERTIONS["campaign.swf"]
+    assert patch.replacement == 'PokemonBridge.href("/","_self");'

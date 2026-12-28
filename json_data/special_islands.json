@@ -1,0 +1,1876 @@
+{
+ "areas": {
+  "50": [
+   9001,
+   9002,
+   9003,
+   9004,
+   9005,
+   9006,
+   9007,
+   9008,
+   9009,
+   9010,
+   9011,
+   9012,
+   9013,
+   9014,
+   9015,
+   9016,
+   9017,
+   9018,
+   9019,
+   9020
+  ]
+ },
+ "objects": {
+  "9001": {
+   "area": 50,
+   "object_category": 10,
+   "minigame_id": 11,
+   "min_points": 0,
+   "contents": [
+    {
+     "object_pokemon_id": 90001,
+     "weight": 1,
+     "pokemon_no": 61,
+     "form_no": 0,
+     "sex_id": 0,
+     "action_type": 0,
+     "special_moves": [
+      240,
+      114,
+      352
+     ]
+    },
+    {
+     "object_pokemon_id": 90002,
+     "weight": 1,
+     "pokemon_no": 61,
+     "form_no": 0,
+     "sex_id": 1,
+     "action_type": 0,
+     "special_moves": [
+      240,
+      114,
+      352
+     ]
+    },
+    {
+     "object_pokemon_id": 90003,
+     "weight": 1,
+     "pokemon_no": 133,
+     "form_no": 0,
+     "sex_id": 0,
+     "action_type": 1,
+     "special_moves": [
+      270,
+      204,
+      129
+     ]
+    },
+    {
+     "object_pokemon_id": 90004,
+     "weight": 1,
+     "pokemon_no": 133,
+     "form_no": 0,
+     "sex_id": 1,
+     "action_type": 1,
+     "special_moves": [
+      270,
+      204,
+      129
+     ]
+    },
+    {
+     "object_pokemon_id": 90005,
+     "weight": 1,
+     "pokemon_no": 235,
+     "form_no": 0,
+     "sex_id": 0,
+     "action_type": 4,
+     "special_moves": [
+      166,
+      445,
+      214
+     ]
+    },
+    {
+     "object_pokemon_id": 90006,
+     "weight": 1,
+     "pokemon_no": 235,
+     "form_no": 0,
+     "sex_id": 1,
+     "action_type": 4,
+     "special_moves": [
+      166,
+      445,
+      214
+     ]
+    },
+    {
+     "object_pokemon_id": 90007,
+     "weight": 1,
+     "pokemon_no": 412,
+     "form_no": 0,
+     "sex_id": 0,
+     "action_type": 0,
+     "special_moves": [
+      182,
+      450,
+      173
+     ]
+    },
+    {
+     "object_pokemon_id": 90008,
+     "weight": 1,
+     "pokemon_no": 412,
+     "form_no": 0,
+     "sex_id": 1,
+     "action_type": 0,
+     "special_moves": [
+      182,
+      450,
+      173
+     ]
+    }
+   ]
+  },
+  "9002": {
+   "area": 50,
+   "object_category": 10,
+   "minigame_id": 11,
+   "min_points": 0,
+   "contents": [
+    {
+     "object_pokemon_id": 90009,
+     "weight": 1,
+     "pokemon_no": 61,
+     "form_no": 0,
+     "sex_id": 0,
+     "action_type": 0,
+     "special_moves": [
+      240,
+      114,
+      352
+     ]
+    },
+    {
+     "object_pokemon_id": 90010,
+     "weight": 1,
+     "pokemon_no": 61,
+     "form_no": 0,
+     "sex_id": 1,
+     "action_type": 0,
+     "special_moves": [
+      240,
+      114,
+      352
+     ]
+    },
+    {
+     "object_pokemon_id": 90011,
+     "weight": 1,
+     "pokemon_no": 133,
+     "form_no": 0,
+     "sex_id": 0,
+     "action_type": 1,
+     "special_moves": [
+      270,
+      204,
+      129
+     ]
+    },
+    {
+     "object_pokemon_id": 90012,
+     "weight": 1,
+     "pokemon_no": 133,
+     "form_no": 0,
+     "sex_id": 1,
+     "action_type": 1,
+     "special_moves": [
+      270,
+      204,
+      129
+     ]
+    },
+    {
+     "object_pokemon_id": 90013,
+     "weight": 1,
+     "pokemon_no": 235,
+     "form_no": 0,
+     "sex_id": 0,
+     "action_type": 4,
+     "special_moves": [
+      166,
+      445,
+      214
+     ]
+    },
+    {
+     "object_pokemon_id": 90014,
+     "weight": 1,
+     "pokemon_no": 235,
+     "form_no": 0,
+     "sex_id": 1,
+     "action_type": 4,
+     "special_moves": [
+      166,
+      445,
+      214
+     ]
+    },
+    {
+     "object_pokemon_id": 90015,
+     "weight": 1,
+     "pokemon_no": 412,
+     "form_no": 0,
+     "sex_id": 0,
+     "action_type": 0,
+     "special_moves": [
+      182,
+      450,
+      173
+     ]
+    },
+    {
+     "object_pokemon_id": 90016,
+     "weight": 1,
+     "pokemon_no": 412,
+     "form_no": 0,
+     "sex_id": 1,
+     "action_type": 0,
+     "special_moves": [
+      182,
+      450,
+      173
+     ]
+    }
+   ]
+  },
+  "9003": {
+   "area": 50,
+   "object_category": 10,
+   "minigame_id": 11,
+   "min_points": 0,
+   "contents": [
+    {
+     "object_pokemon_id": 90017,
+     "weight": 1,
+     "pokemon_no": 61,
+     "form_no": 0,
+     "sex_id": 0,
+     "action_type": 0,
+     "special_moves": [
+      240,
+      114,
+      352
+     ]
+    },
+    {
+     "object_pokemon_id": 90018,
+     "weight": 1,
+     "pokemon_no": 61,
+     "form_no": 0,
+     "sex_id": 1,
+     "action_type": 0,
+     "special_moves": [
+      240,
+      114,
+      352
+     ]
+    },
+    {
+     "object_pokemon_id": 90019,
+     "weight": 1,
+     "pokemon_no": 133,
+     "form_no": 0,
+     "sex_id": 0,
+     "action_type": 1,
+     "special_moves": [
+      270,
+      204,
+      129
+     ]
+    },
+    {
+     "object_pokemon_id": 90020,
+     "weight": 1,
+     "pokemon_no": 133,
+     "form_no": 0,
+     "sex_id": 1,
+     "action_type": 1,
+     "special_moves": [
+      270,
+      204,
+      129
+     ]
+    },
+    {
+     "object_pokemon_id": 90021,
+     "weight": 1,
+     "pokemon_no": 235,
+     "form_no": 0,
+     "sex_id": 0,
+     "action_type": 4,
+     "special_moves": [
+      166,
+      445,
+      214
+     ]
+    },
+    {
+     "object_pokemon_id": 90022,
+     "weight": 1,
+     "pokemon_no": 235,
+     "form_no": 0,
+     "sex_id": 1,
+     "action_type": 4,
+     "special_moves": [
+      166,
+      445,
+      214
+     ]
+    },
+    {
+     "object_pokemon_id": 90023,
+     "weight": 1,
+     "pokemon_no": 412,
+     "form_no": 0,
+     "sex_id": 0,
+     "action_type": 0,
+     "special_moves": [
+      182,
+      450,
+      173
+     ]
+    },
+    {
+     "object_pokemon_id": 90024,
+     "weight": 1,
+     "pokemon_no": 412,
+     "form_no": 0,
+     "sex_id": 1,
+     "action_type": 0,
+     "special_moves": [
+      182,
+      450,
+      173
+     ]
+    }
+   ]
+  },
+  "9004": {
+   "area": 50,
+   "object_category": 11,
+   "minigame_id": 11,
+   "min_points": 0,
+   "contents": [
+    {
+     "object_pokemon_id": 90025,
+     "weight": 1,
+     "pokemon_no": 61,
+     "form_no": 0,
+     "sex_id": 0,
+     "action_type": 0,
+     "special_moves": [
+      240,
+      114,
+      352
+     ]
+    },
+    {
+     "object_pokemon_id": 90026,
+     "weight": 1,
+     "pokemon_no": 61,
+     "form_no": 0,
+     "sex_id": 1,
+     "action_type": 0,
+     "special_moves": [
+      240,
+      114,
+      352
+     ]
+    },
+    {
+     "object_pokemon_id": 90027,
+     "weight": 1,
+     "pokemon_no": 133,
+     "form_no": 0,
+     "sex_id": 0,
+     "action_type": 1,
+     "special_moves": [
+      270,
+      204,
+      129
+     ]
+    },
+    {
+     "object_pokemon_id": 90028,
+     "weight": 1,
+     "pokemon_no": 133,
+     "form_no": 0,
+     "sex_id": 1,
+     "action_type": 1,
+     "special_moves": [
+      270,
+      204,
+      129
+     ]
+    },
+    {
+     "object_pokemon_id": 90029,
+     "weight": 1,
+     "pokemon_no": 235,
+     "form_no": 0,
+     "sex_id": 0,
+     "action_type": 4,
+     "special_moves": [
+      166,
+      445,
+      214
+     ]
+    },
+    {
+     "object_pokemon_id": 90030,
+     "weight": 1,
+     "pokemon_no": 235,
+     "form_no": 0,
+     "sex_id": 1,
+     "action_type": 4,
+     "special_moves": [
+      166,
+      445,
+      214
+     ]
+    },
+    {
+     "object_pokemon_id": 90031,
+     "weight": 1,
+     "pokemon_no": 412,
+     "form_no": 0,
+     "sex_id": 0,
+     "action_type": 0,
+     "special_moves": [
+      182,
+      450,
+      173
+     ]
+    },
+    {
+     "object_pokemon_id": 90032,
+     "weight": 1,
+     "pokemon_no": 412,
+     "form_no": 0,
+     "sex_id": 1,
+     "action_type": 0,
+     "special_moves": [
+      182,
+      450,
+      173
+     ]
+    }
+   ]
+  },
+  "9005": {
+   "area": 50,
+   "object_category": 10,
+   "minigame_id": 11,
+   "min_points": 0,
+   "contents": [
+    {
+     "object_pokemon_id": 90033,
+     "weight": 1,
+     "pokemon_no": 61,
+     "form_no": 0,
+     "sex_id": 0,
+     "action_type": 0,
+     "special_moves": [
+      240,
+      114,
+      352
+     ]
+    },
+    {
+     "object_pokemon_id": 90034,
+     "weight": 1,
+     "pokemon_no": 61,
+     "form_no": 0,
+     "sex_id": 1,
+     "action_type": 0,
+     "special_moves": [
+      240,
+      114,
+      352
+     ]
+    },
+    {
+     "object_pokemon_id": 90035,
+     "weight": 1,
+     "pokemon_no": 133,
+     "form_no": 0,
+     "sex_id": 0,
+     "action_type": 1,
+     "special_moves": [
+      270,
+      204,
+      129
+     ]
+    },
+    {
+     "object_pokemon_id": 90036,
+     "weight": 1,
+     "pokemon_no": 133,
+     "form_no": 0,
+     "sex_id": 1,
+     "action_type": 1,
+     "special_moves": [
+      270,
+      204,
+      129
+     ]
+    },
+    {
+     "object_pokemon_id": 90037,
+     "weight": 1,
+     "pokemon_no": 235,
+     "form_no": 0,
+     "sex_id": 0,
+     "action_type": 4,
+     "special_moves": [
+      166,
+      445,
+      214
+     ]
+    },
+    {
+     "object_pokemon_id": 90038,
+     "weight": 1,
+     "pokemon_no": 235,
+     "form_no": 0,
+     "sex_id": 1,
+     "action_type": 4,
+     "special_moves": [
+      166,
+      445,
+      214
+     ]
+    },
+    {
+     "object_pokemon_id": 90039,
+     "weight": 1,
+     "pokemon_no": 412,
+     "form_no": 0,
+     "sex_id": 0,
+     "action_type": 0,
+     "special_moves": [
+      182,
+      450,
+      173
+     ]
+    },
+    {
+     "object_pokemon_id": 90040,
+     "weight": 1,
+     "pokemon_no": 412,
+     "form_no": 0,
+     "sex_id": 1,
+     "action_type": 0,
+     "special_moves": [
+      182,
+      450,
+      173
+     ]
+    }
+   ]
+  },
+  "9006": {
+   "area": 50,
+   "object_category": 11,
+   "minigame_id": 11,
+   "min_points": 0,
+   "contents": [
+    {
+     "object_pokemon_id": 90041,
+     "weight": 1,
+     "pokemon_no": 61,
+     "form_no": 0,
+     "sex_id": 0,
+     "action_type": 0,
+     "special_moves": [
+      240,
+      114,
+      352
+     ]
+    },
+    {
+     "object_pokemon_id": 90042,
+     "weight": 1,
+     "pokemon_no": 61,
+     "form_no": 0,
+     "sex_id": 1,
+     "action_type": 0,
+     "special_moves": [
+      240,
+      114,
+      352
+     ]
+    },
+    {
+     "object_pokemon_id": 90043,
+     "weight": 1,
+     "pokemon_no": 133,
+     "form_no": 0,
+     "sex_id": 0,
+     "action_type": 1,
+     "special_moves": [
+      270,
+      204,
+      129
+     ]
+    },
+    {
+     "object_pokemon_id": 90044,
+     "weight": 1,
+     "pokemon_no": 133,
+     "form_no": 0,
+     "sex_id": 1,
+     "action_type": 1,
+     "special_moves": [
+      270,
+      204,
+      129
+     ]
+    },
+    {
+     "object_pokemon_id": 90045,
+     "weight": 1,
+     "pokemon_no": 235,
+     "form_no": 0,
+     "sex_id": 0,
+     "action_type": 4,
+     "special_moves": [
+      166,
+      445,
+      214
+     ]
+    },
+    {
+     "object_pokemon_id": 90046,
+     "weight": 1,
+     "pokemon_no": 235,
+     "form_no": 0,
+     "sex_id": 1,
+     "action_type": 4,
+     "special_moves": [
+      166,
+      445,
+      214
+     ]
+    },
+    {
+     "object_pokemon_id": 90047,
+     "weight": 1,
+     "pokemon_no": 412,
+     "form_no": 0,
+     "sex_id": 0,
+     "action_type": 0,
+     "special_moves": [
+      182,
+      450,
+      173
+     ]
+    },
+    {
+     "object_pokemon_id": 90048,
+     "weight": 1,
+     "pokemon_no": 412,
+     "form_no": 0,
+     "sex_id": 1,
+     "action_type": 0,
+     "special_moves": [
+      182,
+      450,
+      173
+     ]
+    }
+   ]
+  },
+  "9007": {
+   "area": 50,
+   "object_category": 11,
+   "minigame_id": 11,
+   "min_points": 0,
+   "contents": [
+    {
+     "object_pokemon_id": 90049,
+     "weight": 1,
+     "pokemon_no": 61,
+     "form_no": 0,
+     "sex_id": 0,
+     "action_type": 0,
+     "special_moves": [
+      240,
+      114,
+      352
+     ]
+    },
+    {
+     "object_pokemon_id": 90050,
+     "weight": 1,
+     "pokemon_no": 61,
+     "form_no": 0,
+     "sex_id": 1,
+     "action_type": 0,
+     "special_moves": [
+      240,
+      114,
+      352
+     ]
+    },
+    {
+     "object_pokemon_id": 90051,
+     "weight": 1,
+     "pokemon_no": 133,
+     "form_no": 0,
+     "sex_id": 0,
+     "action_type": 1,
+     "special_moves": [
+      270,
+      204,
+      129
+     ]
+    },
+    {
+     "object_pokemon_id": 90052,
+     "weight": 1,
+     "pokemon_no": 133,
+     "form_no": 0,
+     "sex_id": 1,
+     "action_type": 1,
+     "special_moves": [
+      270,
+      204,
+      129
+     ]
+    },
+    {
+     "object_pokemon_id": 90053,
+     "weight": 1,
+     "pokemon_no": 235,
+     "form_no": 0,
+     "sex_id": 0,
+     "action_type": 4,
+     "special_moves": [
+      166,
+      445,
+      214
+     ]
+    },
+    {
+     "object_pokemon_id": 90054,
+     "weight": 1,
+     "pokemon_no": 235,
+     "form_no": 0,
+     "sex_id": 1,
+     "action_type": 4,
+     "special_moves": [
+      166,
+      445,
+      214
+     ]
+    },
+    {
+     "object_pokemon_id": 90055,
+     "weight": 1,
+     "pokemon_no": 412,
+     "form_no": 0,
+     "sex_id": 0,
+     "action_type": 0,
+     "special_moves": [
+      182,
+      450,
+      173
+     ]
+    },
+    {
+     "object_pokemon_id": 90056,
+     "weight": 1,
+     "pokemon_no": 412,
+     "form_no": 0,
+     "sex_id": 1,
+     "action_type": 0,
+     "special_moves": [
+      182,
+      450,
+      173
+     ]
+    }
+   ]
+  },
+  "9008": {
+   "area": 50,
+   "object_category": 0,
+   "minigame_id": 11,
+   "min_points": 0,
+   "contents": [
+    {
+     "object_pokemon_id": 90057,
+     "weight": 1,
+     "pokemon_no": 61,
+     "form_no": 0,
+     "sex_id": 0,
+     "action_type": 0,
+     "special_moves": [
+      240,
+      114,
+      352
+     ]
+    },
+    {
+     "object_pokemon_id": 90058,
+     "weight": 1,
+     "pokemon_no": 61,
+     "form_no": 0,
+     "sex_id": 1,
+     "action_type": 0,
+     "special_moves": [
+      240,
+      114,
+      352
+     ]
+    },
+    {
+     "object_pokemon_id": 90059,
+     "weight": 1,
+     "pokemon_no": 133,
+     "form_no": 0,
+     "sex_id": 0,
+     "action_type": 1,
+     "special_moves": [
+      270,
+      204,
+      129
+     ]
+    },
+    {
+     "object_pokemon_id": 90060,
+     "weight": 1,
+     "pokemon_no": 133,
+     "form_no": 0,
+     "sex_id": 1,
+     "action_type": 1,
+     "special_moves": [
+      270,
+      204,
+      129
+     ]
+    },
+    {
+     "object_pokemon_id": 90061,
+     "weight": 1,
+     "pokemon_no": 235,
+     "form_no": 0,
+     "sex_id": 0,
+     "action_type": 4,
+     "special_moves": [
+      166,
+      445,
+      214
+     ]
+    },
+    {
+     "object_pokemon_id": 90062,
+     "weight": 1,
+     "pokemon_no": 235,
+     "form_no": 0,
+     "sex_id": 1,
+     "action_type": 4,
+     "special_moves": [
+      166,
+      445,
+      214
+     ]
+    },
+    {
+     "object_pokemon_id": 90063,
+     "weight": 1,
+     "pokemon_no": 412,
+     "form_no": 0,
+     "sex_id": 0,
+     "action_type": 0,
+     "special_moves": [
+      182,
+      450,
+      173
+     ]
+    },
+    {
+     "object_pokemon_id": 90064,
+     "weight": 1,
+     "pokemon_no": 412,
+     "form_no": 0,
+     "sex_id": 1,
+     "action_type": 0,
+     "special_moves": [
+      182,
+      450,
+      173
+     ]
+    }
+   ]
+  },
+  "9009": {
+   "area": 50,
+   "object_category": 0,
+   "minigame_id": 11,
+   "min_points": 0,
+   "contents": [
+    {
+     "object_pokemon_id": 90065,
+     "weight": 1,
+     "pokemon_no": 61,
+     "form_no": 0,
+     "sex_id": 0,
+     "action_type": 0,
+     "special_moves": [
+      240,
+      114,
+      352
+     ]
+    },
+    {
+     "object_pokemon_id": 90066,
+     "weight": 1,
+     "pokemon_no": 61,
+     "form_no": 0,
+     "sex_id": 1,
+     "action_type": 0,
+     "special_moves": [
+      240,
+      114,
+      352
+     ]
+    },
+    {
+     "object_pokemon_id": 90067,
+     "weight": 1,
+     "pokemon_no": 133,
+     "form_no": 0,
+     "sex_id": 0,
+     "action_type": 1,
+     "special_moves": [
+      270,
+      204,
+      129
+     ]
+    },
+    {
+     "object_pokemon_id": 90068,
+     "weight": 1,
+     "pokemon_no": 133,
+     "form_no": 0,
+     "sex_id": 1,
+     "action_type": 1,
+     "special_moves": [
+      270,
+      204,
+      129
+     ]
+    },
+    {
+     "object_pokemon_id": 90069,
+     "weight": 1,
+     "pokemon_no": 235,
+     "form_no": 0,
+     "sex_id": 0,
+     "action_type": 4,
+     "special_moves": [
+      166,
+      445,
+      214
+     ]
+    },
+    {
+     "object_pokemon_id": 90070,
+     "weight": 1,
+     "pokemon_no": 235,
+     "form_no": 0,
+     "sex_id": 1,
+     "action_type": 4,
+     "special_moves": [
+      166,
+      445,
+      214
+     ]
+    },
+    {
+     "object_pokemon_id": 90071,
+     "weight": 1,
+     "pokemon_no": 412,
+     "form_no": 0,
+     "sex_id": 0,
+     "action_type": 0,
+     "special_moves": [
+      182,
+      450,
+      173
+     ]
+    },
+    {
+     "object_pokemon_id": 90072,
+     "weight": 1,
+     "pokemon_no": 412,
+     "form_no": 0,
+     "sex_id": 1,
+     "action_type": 0,
+     "special_moves": [
+      182,
+      450,
+      173
+     ]
+    }
+   ]
+  },
+  "9010": {
+   "area": 50,
+   "object_category": 0,
+   "minigame_id": 11,
+   "min_points": 0,
+   "contents": [
+    {
+     "object_pokemon_id": 90073,
+     "weight": 1,
+     "pokemon_no": 61,
+     "form_no": 0,
+     "sex_id": 0,
+     "action_type": 0,
+     "special_moves": [
+      240,
+      114,
+      352
+     ]
+    },
+    {
+     "object_pokemon_id": 90074,
+     "weight": 1,
+     "pokemon_no": 61,
+     "form_no": 0,
+     "sex_id": 1,
+     "action_type": 0,
+     "special_moves": [
+      240,
+      114,
+      352
+     ]
+    },
+    {
+     "object_pokemon_id": 90075,
+     "weight": 1,
+     "pokemon_no": 133,
+     "form_no": 0,
+     "sex_id": 0,
+     "action_type": 1,
+     "special_moves": [
+      270,
+      204,
+      129
+     ]
+    },
+    {
+     "object_pokemon_id": 90076,
+     "weight": 1,
+     "pokemon_no": 133,
+     "form_no": 0,
+     "sex_id": 1,
+     "action_type": 1,
+     "special_moves": [
+      270,
+      204,
+      129
+     ]
+    },
+    {
+     "object_pokemon_id": 90077,
+     "weight": 1,
+     "pokemon_no": 235,
+     "form_no": 0,
+     "sex_id": 0,
+     "action_type": 4,
+     "special_moves": [
+      166,
+      445,
+      214
+     ]
+    },
+    {
+     "object_pokemon_id": 90078,
+     "weight": 1,
+     "pokemon_no": 235,
+     "form_no": 0,
+     "sex_id": 1,
+     "action_type": 4,
+     "special_moves": [
+      166,
+      445,
+      214
+     ]
+    },
+    {
+     "object_pokemon_id": 90079,
+     "weight": 1,
+     "pokemon_no": 412,
+     "form_no": 0,
+     "sex_id": 0,
+     "action_type": 0,
+     "special_moves": [
+      182,
+      450,
+      173
+     ]
+    },
+    {
+     "object_pokemon_id": 90080,
+     "weight": 1,
+     "pokemon_no": 412,
+     "form_no": 0,
+     "sex_id": 1,
+     "action_type": 0,
+     "special_moves": [
+      182,
+      450,
+      173
+     ]
+    }
+   ]
+  },
+  "9011": {
+   "area": 50,
+   "object_category": 40,
+   "minigame_id": 11,
+   "min_points": 0,
+   "contents": [
+    {
+     "object_pokemon_id": 90081,
+     "weight": 1,
+     "pokemon_no": 61,
+     "form_no": 0,
+     "sex_id": 0,
+     "action_type": 0,
+     "special_moves": [
+      240,
+      114,
+      352
+     ]
+    },
+    {
+     "object_pokemon_id": 90082,
+     "weight": 1,
+     "pokemon_no": 61,
+     "form_no": 0,
+     "sex_id": 1,
+     "action_type": 0,
+     "special_moves": [
+      240,
+      114,
+      352
+     ]
+    },
+    {
+     "object_pokemon_id": 90083,
+     "weight": 1,
+     "pokemon_no": 133,
+     "form_no": 0,
+     "sex_id": 0,
+     "action_type": 1,
+     "special_moves": [
+      270,
+      204,
+      129
+     ]
+    },
+    {
+     "object_pokemon_id": 90084,
+     "weight": 1,
+     "pokemon_no": 133,
+     "form_no": 0,
+     "sex_id": 1,
+     "action_type": 1,
+     "special_moves": [
+      270,
+      204,
+      129
+     ]
+    },
+    {
+     "object_pokemon_id": 90085,
+     "weight": 1,
+     "pokemon_no": 235,
+     "form_no": 0,
+     "sex_id": 0,
+     "action_type": 4,
+     "special_moves": [
+      166,
+      445,
+      214
+     ]
+    },
+    {
+     "object_pokemon_id": 90086,
+     "weight": 1,
+     "pokemon_no": 235,
+     "form_no": 0,
+     "sex_id": 1,
+     "action_type": 4,
+     "special_moves": [
+      166,
+      445,
+      214
+     ]
+    },
+    {
+     "object_pokemon_id": 90087,
+     "weight": 1,
+     "pokemon_no": 412,
+     "form_no": 0,
+     "sex_id": 0,
+     "action_type": 0,
+     "special_moves": [
+      182,
+      450,
+      173
+     ]
+    },
+    {
+     "object_pokemon_id": 90088,
+     "weight": 1,
+     "pokemon_no": 412,
+     "form_no": 0,
+     "sex_id": 1,
+     "action_type": 0,
+     "special_moves": [
+      182,
+      450,
+      173
+     ]
+    }
+   ]
+  },
+  "9012": {
+   "area": 50,
+   "object_category": 40,
+   "minigame_id": 11,
+   "min_points": 0,
+   "contents": [
+    {
+     "object_pokemon_id": 90089,
+     "weight": 1,
+     "pokemon_no": 61,
+     "form_no": 0,
+     "sex_id": 0,
+     "action_type": 0,
+     "special_moves": [
+      240,
+      114,
+      352
+     ]
+    },
+    {
+     "object_pokemon_id": 90090,
+     "weight": 1,
+     "pokemon_no": 61,
+     "form_no": 0,
+     "sex_id": 1,
+     "action_type": 0,
+     "special_moves": [
+      240,
+      114,
+      352
+     ]
+    },
+    {
+     "object_pokemon_id": 90091,
+     "weight": 1,
+     "pokemon_no": 133,
+     "form_no": 0,
+     "sex_id": 0,
+     "action_type": 1,
+     "special_moves": [
+      270,
+      204,
+      129
+     ]
+    },
+    {
+     "object_pokemon_id": 90092,
+     "weight": 1,
+     "pokemon_no": 133,
+     "form_no": 0,
+     "sex_id": 1,
+     "action_type": 1,
+     "special_moves": [
+      270,
+      204,
+      129
+     ]
+    },
+    {
+     "object_pokemon_id": 90093,
+     "weight": 1,
+     "pokemon_no": 235,
+     "form_no": 0,
+     "sex_id": 0,
+     "action_type": 4,
+     "special_moves": [
+      166,
+      445,
+      214
+     ]
+    },
+    {
+     "object_pokemon_id": 90094,
+     "weight": 1,
+     "pokemon_no": 235,
+     "form_no": 0,
+     "sex_id": 1,
+     "action_type": 4,
+     "special_moves": [
+      166,
+      445,
+      214
+     ]
+    },
+    {
+     "object_pokemon_id": 90095,
+     "weight": 1,
+     "pokemon_no": 412,
+     "form_no": 0,
+     "sex_id": 0,
+     "action_type": 0,
+     "special_moves": [
+      182,
+      450,
+      173
+     ]
+    },
+    {
+     "object_pokemon_id": 90096,
+     "weight": 1,
+     "pokemon_no": 412,
+     "form_no": 0,
+     "sex_id": 1,
+     "action_type": 0,
+     "special_moves": [
+      182,
+      450,
+      173
+     ]
+    }
+   ]
+  },
+  "9013": {
+   "area": 50,
+   "object_category": 12,
+   "minigame_id": 0,
+   "min_points": 0,
+   "contents": [
+    {
+     "object_pokemon_id": 90097,
+     "weight": 35,
+     "item_id": 157
+    },
+    {
+     "object_pokemon_id": 90098,
+     "weight": 12,
+     "item_id": 30
+    },
+    {
+     "object_pokemon_id": 90099,
+     "weight": 10,
+     "item_id": 31
+    },
+    {
+     "object_pokemon_id": 90100,
+     "weight": 8,
+     "item_id": 32
+    },
+    {
+     "object_pokemon_id": 90101,
+     "weight": 6,
+     "item_id": 33
+    },
+    {
+     "object_pokemon_id": 90102,
+     "weight": 8,
+     "item_id": 134
+    },
+    {
+     "object_pokemon_id": 90103,
+     "weight": 4,
+     "item_id": 82
+    },
+    {
+     "object_pokemon_id": 90104,
+     "weight": 4,
+     "item_id": 83
+    },
+    {
+     "object_pokemon_id": 90105,
+     "weight": 4,
+     "item_id": 84
+    },
+    {
+     "object_pokemon_id": 90106,
+     "weight": 4,
+     "item_id": 221
+    },
+    {
+     "object_pokemon_id": 90107,
+     "weight": 4,
+     "item_id": 50
+    }
+   ]
+  },
+  "9014": {
+   "area": 50,
+   "object_category": 12,
+   "minigame_id": 0,
+   "min_points": 0,
+   "contents": [
+    {
+     "object_pokemon_id": 90108,
+     "weight": 35,
+     "item_id": 157
+    },
+    {
+     "object_pokemon_id": 90109,
+     "weight": 12,
+     "item_id": 30
+    },
+    {
+     "object_pokemon_id": 90110,
+     "weight": 10,
+     "item_id": 31
+    },
+    {
+     "object_pokemon_id": 90111,
+     "weight": 8,
+     "item_id": 32
+    },
+    {
+     "object_pokemon_id": 90112,
+     "weight": 6,
+     "item_id": 33
+    },
+    {
+     "object_pokemon_id": 90113,
+     "weight": 8,
+     "item_id": 134
+    },
+    {
+     "object_pokemon_id": 90114,
+     "weight": 4,
+     "item_id": 82
+    },
+    {
+     "object_pokemon_id": 90115,
+     "weight": 4,
+     "item_id": 83
+    },
+    {
+     "object_pokemon_id": 90116,
+     "weight": 4,
+     "item_id": 84
+    },
+    {
+     "object_pokemon_id": 90117,
+     "weight": 4,
+     "item_id": 221
+    },
+    {
+     "object_pokemon_id": 90118,
+     "weight": 4,
+     "item_id": 50
+    }
+   ]
+  },
+  "9015": {
+   "area": 50,
+   "object_category": 2,
+   "minigame_id": 0,
+   "min_points": 0,
+   "contents": [
+    {
+     "object_pokemon_id": 90119,
+     "weight": 35,
+     "item_id": 157
+    },
+    {
+     "object_pokemon_id": 90120,
+     "weight": 12,
+     "item_id": 30
+    },
+    {
+     "object_pokemon_id": 90121,
+     "weight": 10,
+     "item_id": 31
+    },
+    {
+     "object_pokemon_id": 90122,
+     "weight": 8,
+     "item_id": 32
+    },
+    {
+     "object_pokemon_id": 90123,
+     "weight": 6,
+     "item_id": 33
+    },
+    {
+     "object_pokemon_id": 90124,
+     "weight": 8,
+     "item_id": 134
+    },
+    {
+     "object_pokemon_id": 90125,
+     "weight": 4,
+     "item_id": 82
+    },
+    {
+     "object_pokemon_id": 90126,
+     "weight": 4,
+     "item_id": 83
+    },
+    {
+     "object_pokemon_id": 90127,
+     "weight": 4,
+     "item_id": 84
+    },
+    {
+     "object_pokemon_id": 90128,
+     "weight": 4,
+     "item_id": 221
+    },
+    {
+     "object_pokemon_id": 90129,
+     "weight": 4,
+     "item_id": 50
+    }
+   ]
+  },
+  "9016": {
+   "area": 50,
+   "object_category": 2,
+   "minigame_id": 0,
+   "min_points": 0,
+   "contents": [
+    {
+     "object_pokemon_id": 90130,
+     "weight": 35,
+     "item_id": 157
+    },
+    {
+     "object_pokemon_id": 90131,
+     "weight": 12,
+     "item_id": 30
+    },
+    {
+     "object_pokemon_id": 90132,
+     "weight": 10,
+     "item_id": 31
+    },
+    {
+     "object_pokemon_id": 90133,
+     "weight": 8,
+     "item_id": 32
+    },
+    {
+     "object_pokemon_id": 90134,
+     "weight": 6,
+     "item_id": 33
+    },
+    {
+     "object_pokemon_id": 90135,
+     "weight": 8,
+     "item_id": 134
+    },
+    {
+     "object_pokemon_id": 90136,
+     "weight": 4,
+     "item_id": 82
+    },
+    {
+     "object_pokemon_id": 90137,
+     "weight": 4,
+     "item_id": 83
+    },
+    {
+     "object_pokemon_id": 90138,
+     "weight": 4,
+     "item_id": 84
+    },
+    {
+     "object_pokemon_id": 90139,
+     "weight": 4,
+     "item_id": 221
+    },
+    {
+     "object_pokemon_id": 90140,
+     "weight": 4,
+     "item_id": 50
+    }
+   ]
+  },
+  "9017": {
+   "area": 50,
+   "object_category": 12,
+   "minigame_id": 0,
+   "min_points": 0,
+   "contents": [
+    {
+     "object_pokemon_id": 90141,
+     "weight": 35,
+     "item_id": 157
+    },
+    {
+     "object_pokemon_id": 90142,
+     "weight": 12,
+     "item_id": 30
+    },
+    {
+     "object_pokemon_id": 90143,
+     "weight": 10,
+     "item_id": 31
+    },
+    {
+     "object_pokemon_id": 90144,
+     "weight": 8,
+     "item_id": 32
+    },
+    {
+     "object_pokemon_id": 90145,
+     "weight": 6,
+     "item_id": 33
+    },
+    {
+     "object_pokemon_id": 90146,
+     "weight": 8,
+     "item_id": 134
+    },
+    {
+     "object_pokemon_id": 90147,
+     "weight": 4,
+     "item_id": 82
+    },
+    {
+     "object_pokemon_id": 90148,
+     "weight": 4,
+     "item_id": 83
+    },
+    {
+     "object_pokemon_id": 90149,
+     "weight": 4,
+     "item_id": 84
+    },
+    {
+     "object_pokemon_id": 90150,
+     "weight": 4,
+     "item_id": 221
+    },
+    {
+     "object_pokemon_id": 90151,
+     "weight": 4,
+     "item_id": 50
+    }
+   ]
+  },
+  "9018": {
+   "area": 50,
+   "object_category": 12,
+   "minigame_id": 0,
+   "min_points": 0,
+   "contents": [
+    {
+     "object_pokemon_id": 90152,
+     "weight": 35,
+     "item_id": 157
+    },
+    {
+     "object_pokemon_id": 90153,
+     "weight": 12,
+     "item_id": 30
+    },
+    {
+     "object_pokemon_id": 90154,
+     "weight": 10,
+     "item_id": 31
+    },
+    {
+     "object_pokemon_id": 90155,
+     "weight": 8,
+     "item_id": 32
+    },
+    {
+     "object_pokemon_id": 90156,
+     "weight": 6,
+     "item_id": 33
+    },
+    {
+     "object_pokemon_id": 90157,
+     "weight": 8,
+     "item_id": 134
+    },
+    {
+     "object_pokemon_id": 90158,
+     "weight": 4,
+     "item_id": 82
+    },
+    {
+     "object_pokemon_id": 90159,
+     "weight": 4,
+     "item_id": 83
+    },
+    {
+     "object_pokemon_id": 90160,
+     "weight": 4,
+     "item_id": 84
+    },
+    {
+     "object_pokemon_id": 90161,
+     "weight": 4,
+     "item_id": 221
+    },
+    {
+     "object_pokemon_id": 90162,
+     "weight": 4,
+     "item_id": 50
+    }
+   ]
+  },
+  "9019": {
+   "area": 50,
+   "object_category": 12,
+   "minigame_id": 0,
+   "min_points": 0,
+   "contents": [
+    {
+     "object_pokemon_id": 90163,
+     "weight": 35,
+     "item_id": 157
+    },
+    {
+     "object_pokemon_id": 90164,
+     "weight": 12,
+     "item_id": 30
+    },
+    {
+     "object_pokemon_id": 90165,
+     "weight": 10,
+     "item_id": 31
+    },
+    {
+     "object_pokemon_id": 90166,
+     "weight": 8,
+     "item_id": 32
+    },
+    {
+     "object_pokemon_id": 90167,
+     "weight": 6,
+     "item_id": 33
+    },
+    {
+     "object_pokemon_id": 90168,
+     "weight": 8,
+     "item_id": 134
+    },
+    {
+     "object_pokemon_id": 90169,
+     "weight": 4,
+     "item_id": 82
+    },
+    {
+     "object_pokemon_id": 90170,
+     "weight": 4,
+     "item_id": 83
+    },
+    {
+     "object_pokemon_id": 90171,
+     "weight": 4,
+     "item_id": 84
+    },
+    {
+     "object_pokemon_id": 90172,
+     "weight": 4,
+     "item_id": 221
+    },
+    {
+     "object_pokemon_id": 90173,
+     "weight": 4,
+     "item_id": 50
+    }
+   ]
+  },
+  "9020": {
+   "area": 50,
+   "object_category": 12,
+   "minigame_id": 0,
+   "min_points": 0,
+   "contents": [
+    {
+     "object_pokemon_id": 90174,
+     "weight": 35,
+     "item_id": 157
+    },
+    {
+     "object_pokemon_id": 90175,
+     "weight": 12,
+     "item_id": 30
+    },
+    {
+     "object_pokemon_id": 90176,
+     "weight": 10,
+     "item_id": 31
+    },
+    {
+     "object_pokemon_id": 90177,
+     "weight": 8,
+     "item_id": 32
+    },
+    {
+     "object_pokemon_id": 90178,
+     "weight": 6,
+     "item_id": 33
+    },
+    {
+     "object_pokemon_id": 90179,
+     "weight": 8,
+     "item_id": 134
+    },
+    {
+     "object_pokemon_id": 90180,
+     "weight": 4,
+     "item_id": 82
+    },
+    {
+     "object_pokemon_id": 90181,
+     "weight": 4,
+     "item_id": 83
+    },
+    {
+     "object_pokemon_id": 90182,
+     "weight": 4,
+     "item_id": 84
+    },
+    {
+     "object_pokemon_id": 90183,
+     "weight": 4,
+     "item_id": 221
+    },
+    {
+     "object_pokemon_id": 90184,
+     "weight": 4,
+     "item_id": 50
+    }
+   ]
+  }
+ }
+}

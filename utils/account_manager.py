@@ -50,6 +50,13 @@ class AccountManager(SQLiteStore):
             username TEXT NOT NULL,
             expires_at INTEGER NOT NULL
         )""",
+        # logins ended by "Log Out": the session cookie is signed, not stored, so a copy of it would go on working (SHA-256 of its
+        # login_id; the row can go once no cookie that old is accepted any more)
+        """
+        CREATE TABLE IF NOT EXISTS ended_logins (
+            login_hash TEXT PRIMARY KEY,
+            expires_at INTEGER NOT NULL
+        )""",
     )
 
     def _fetch_one(self, query: str, *params: object) -> sqlite3.Row | None:
@@ -120,6 +127,19 @@ class AccountManager(SQLiteStore):
                                   token_hash, int(time.time()))
             used = self._conn.execute("DELETE FROM login_tokens WHERE token_hash = ?", (token_hash,)).rowcount
         return self.get_account_by_username(row["username"]) if row and used else None
+
+    def end_login(self, login_id: str, lifetime: int) -> None:
+        """Refuse this login from now on. No cookie of it may be accepted after `lifetime` seconds anyway."""
+        now = int(time.time())
+        with self._conn:
+            self._conn.execute("DELETE FROM ended_logins WHERE expires_at < ?", (now,))
+            self._conn.execute("INSERT OR IGNORE INTO ended_logins VALUES (?, ?)",
+                               (hashlib.sha256(login_id.encode()).hexdigest(), now + lifetime + 60))
+
+    def is_login_ended(self, login_id: str) -> bool:
+        """Whether this login was ended by logging out."""
+        return self._fetch_one("SELECT 1 FROM ended_logins WHERE login_hash = ?",
+                               hashlib.sha256(login_id.encode()).hexdigest()) is not None
 
     def activate_account(self, token: str) -> None:
         """Activate the account with this activation token."""

@@ -57,3 +57,16 @@ def test_the_start_page_asks_too_but_scrolls_and_zooms_as_before() -> None:
     assert page.startswith(b"<head>" + _DARK_BARS + b"</head><body>" + _TURN_PHONE + _PHONE_PLAY)
     assert b"html,body{overflow:hidden;overscroll-behavior:none" not in page  # only the game page is locked
     assert b"if (!upright.matches && !(armed && game())) return;" in page  # held sideways, a tap in the login box does not start full screen
+
+
+def test_the_popup_has_large_type_on_upright_phones_only() -> None:
+    css = _FAN_NOTICE.decode()
+    assert css.count("font-size:36px") == 1  # iPhones match max-device-width sideways too
+    assert "@media (max-device-width:600px) and (orientation:portrait){#dsd-note{font-size:36px}" in css
+    assert "(orientation:landscape) and (max-height:540px){#dsd-note{" in css
+
+
+def test_the_message_is_centred_and_the_phone_turns_to_the_left() -> None:
+    css = _TURN_PHONE.decode()
+    assert "align-items:center;justify-content:center;box-sizing:border-box;padding:0 9vw;" in css and "text-align:center}" in css
+    assert "transform:rotate(-90deg)" in css and "@keyframes dsd-turn{from{transform:rotate(0)}}" in css

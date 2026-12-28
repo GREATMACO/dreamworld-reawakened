@@ -180,6 +180,37 @@ def wish(get_pokemon_id: int, berry_id: int) -> bool:
     return True
 
 
+def is_board_full() -> bool:
+    """Whether the Friend Board has no room for another Pokémon."""
+    return len(_waiting(save_data.read_player_data())) >= MAX_WAITING
+
+
+def receive(content: dict, otoken: str) -> None:
+    """Put a Pokémon from a promotion on the Friend Board. It goes to the game with the next wake up if there is room."""
+    gscd = save_data.require_gscd()
+    [new_id] = db.next_id("get_pokemon_id")
+    entry: BoardEntry = {
+        "get_pokemon_id": new_id,
+        "pokemon_no":     content["pokemon_no"],
+        "form_no":        content["form_no"],
+        "sex_id":         content["sex_id"],
+        "action_type":    content["action_type"],
+        "move_id":        content["move_id"],
+        "otoken":         otoken,
+        "updated_at":     save_data.now_jst_str(),
+        "selected_dream": None,
+    }
+    _update(gscd, lambda player_data: player_data.setdefault("friend_board", []).append(entry))
+    send_waiting()
+
+
+def send_waiting() -> None:
+    """While a Pokémon dreams, choose what waits on the board for the next wake up, unless the player has to choose."""
+    gscd = save_data.get_current_gscd()
+    if gscd and save_data.is_dreaming(gscd):
+        _select_all_if_they_fit(gscd)
+
+
 def _select_all_if_they_fit(gscd: str) -> None:
     """Select every waiting Pokémon when all fit.
 

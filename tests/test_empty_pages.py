@@ -26,8 +26,6 @@ def test_lists_are_empty(method: str, name: str) -> None:
 
 
 def test_promotions_mail_pals_and_trades_are_empty() -> None:
-    assert answer("GET", "pdw.campaign.campaign_list") == {"campaign_list": []}
-    assert answer("GET", "pdw.home.campaign_island_list") == {"campaign_island_list": []}  # "Go to the special home."
     assert answer("GET", "pgl.mail.friend_list") == {"cnt": 0, "list": []}
     assert answer("GET", "gts.journal.trade_list") == {"trade_list": []}  # not made-up trades
 

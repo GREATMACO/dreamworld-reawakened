@@ -22,10 +22,12 @@ from game_sync_server.entralinked.utility.db_manager import db
 from utils import save_data
 from utils.account_manager import accounts
 from utils.assets import not_found, path_inside, resolve_static, revalidated, serve_file, site_dir
-from utils.auth import drop_stale_session
+from utils.auth import REMEMBER_SECONDS, drop_stale_session, log_out
 from utils.language import LANGUAGE_COOKIE, current_language
 from utils.patching import SWF_PATHS, get_patched_swf
 from utils.patching.substitutions import RUFFLE_VERSION
+from utils.promotions import promotion_file
+from utils.special_home import special_home_file
 
 # Copied from a real pdw1.pokemon-gl.com /api/ response
 NO_CACHE_HEADERS = {
@@ -75,14 +77,19 @@ def rewrite_incoming_path() -> WerkzeugResponse | None:
 # The ?p=<endpoint> API
 # ---------------
 
+# The Promotions page can be read without a login.
+_PUBLIC_CALLS = {"pdw.campaign.campaign_list", "pdw.campaign.campaign_detail"}
+
+
 def _logged_out(api_name: str | None) -> bool:
     """Whether a Dream World call comes from a browser that is no longer logged in (logged out in another tab, new password)."""
-    return (api_name or "").startswith("pdw.") and api_name != "pdw.campaign.campaign_list" and not {"username", "gscd"} & session.keys()
+    return (api_name or "").startswith("pdw.") and api_name not in _PUBLIC_CALLS and not {"username", "gscd"} & session.keys()
 
 
 # The calls that open another screen of the Dream World. Leaving, waking the Pokémon and the Tree of Dreams are not among them.
 _PLAY_CALLS = {"pdw.dreamland.top", "pdw.home.my_island", "pdw.home.my_island_area", "pdw.home.my_bridge",
-               "pdw.home.friend_island", "pdw.home.friend_island_area"}
+               "pdw.home.friend_island", "pdw.home.friend_island_area",
+               "pdw.dreamland.campaign_island_top", "pdw.home.campaign_island_list", "pdw.home.campaign_island_bridge"}
 
 
 def _play_time_over(api_name: str | None) -> bool:
@@ -195,7 +202,7 @@ def ruffle_file(name: str) -> Response:
 def catch_all(path: str) -> Response | WerkzeugResponse:
     """Serve a patched SWF, a site directory's page, or a static asset for any other path."""
     if not path and request.args.get("p") == "logout":  # the site's "Log Out" button
-        session.clear()
+        log_out()
         return redirect("/")
 
     path = path.split("&")[0]
@@ -205,6 +212,10 @@ def catch_all(path: str) -> Response | WerkzeugResponse:
     filename = Path(path).name
     if filename in SWF_PATHS:
         return revalidated(Response(get_patched_swf(filename), content_type="application/x-shockwave-flash"))
+
+    special = special_home_file(full_path) or promotion_file(full_path)
+    if special:
+        return special
 
     # find first HTML file inside given directory
     dir_path = path_inside(site_dir(current_language()), path)
@@ -235,6 +246,8 @@ def create_app() -> Flask:
     app.secret_key = get_secret_key()
     # the cookie is sent again when the session changes, so the flags have to be set here too
     app.config.update(SESSION_COOKIE_SAMESITE="Lax", SESSION_COOKIE_SECURE=bool(config.ACCOUNT_PAGE))
+    # Only a changed session is sent again: with an answer to every call, a slow one could bring back an older state of the island.
+    app.config.update(PERMANENT_SESSION_LIFETIME=REMEMBER_SECONDS, SESSION_REFRESH_EACH_REQUEST=False)
     app.register_blueprint(signup)
     app.register_blueprint(dls)
     app.register_blueprint(site)

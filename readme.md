@@ -133,9 +133,21 @@ unofficial fan project. Their legal links go to our own legal page. They are sma
 Also 2026-12-26: players whose browser has neither WebGL 2 nor WebGPU are told to turn on graphics acceleration before the game starts, because Ruffle's
 canvas renderer stops after the intro. The `?rr=` switch is gone, its other renderers stop there as well (`utils/patching/substitutions.py`).
 
+Modified 2026-12-28: the treasure chest stays whole when the ice cream game closes. It was taken apart with the game, so nobody could choose a Berry at the
+Tree of Dreams until the next page load (`utils/patching/swf_patches.py`, `patches/pdw_island.patched.swf`, `patches/pdw_home.patched.swf`,
+`patches/pdw_main.patched.swf`). `pgl.top.login` takes `remember=1` for a login that lasts 30 days, and logging out ends the login on the server as
+well (`utils/auth.py`, `utils/account_manager.py`, `api/pgl_top.py`, `api/server.py`).
+
+Also 2026-12-28: the special homes are back. The Pokémon Café and the Pokémon Café Forest use the archive's files; the texts existed in Japanese only, the
+other languages are our translations, and the odds are ours. In the Pokémon Movie home Victini's treasure box opens for Reshiram and Zekrom and unlocks their
+C-Gear skins; its trailer is left out (`utils/special_home.py`, `special_home/`, `json_data/special_islands.json`, `api/pdw_home.py`, `api/pdw_dreamland.py`,
+`patches/pdw.patched.swf`, `patches/pdw_main.patched.swf`). The Promotions page gives the event Pokémon of 2010 to 2013 with their original pictures, gift
+scenes and passwords, once per account and without an end date (`utils/promotions.py`, `api/pdw_campaign.py`, `json_data/event_promotions.json`,
+`utils/befriend.py`, `patches/campaign.patched.swf`). Pokémon Bistro (minigame 11) starts in Ruffle and has its places on the islands again
+(`patches/game11.patched.swf`, `json_data/dream_islands.json`).
+
 # Things that are not working
 
-- Promotions
 - E-Z Mail
 - GBU
 - Reports

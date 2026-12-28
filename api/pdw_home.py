@@ -1,4 +1,5 @@
 """pdw.home.*: the player's house and island (pdw_home.swf, pdw_room.swf, pdw_board.swf)."""
+import hashlib
 import time
 from random import randint
 
@@ -8,15 +9,17 @@ from api import pgl_top
 from api.pdw_dreamland import befriended_entry
 from api.routes import Query, endpoint, query_id, query_int
 from game_sync_server.entralinked.utility.db_manager import db
-from utils import befriend, pokemon, save_data, text, visits
+from utils import befriend, pokemon, promotions, save_data, text, visits
 from utils.account_manager import accounts
 from utils.constants import DREAMLAND_VISITS_PER_SESSION, SHARE_SHELF_ID, DreamPalStatus, PlayerStatus
 from utils.decor import arranged_decor
-from utils.language import game_language
+from utils.language import current_language, game_language
 from utils.messages import message
 from utils.models import Member, SleepingPokemon
+from utils.special_home import CAFE_ID, MOVIE_ID, cafe_name, movie_name
 
 DAILY_BONUS_POINTS = 50
+_MOVIE_GAME_WON = {hashlib.md5(text_.encode()).hexdigest() for text_ in ("1", "1null", "1undefined")}
 _SENT_STATUS = 2  # status_type of the Friend Board's "already sent" tab (1: not sent yet)
 _KEEP_SESSION = "dsd_keep"  # session key: befriend.dream_id() of the session our own reload must not reset
 
@@ -197,6 +200,38 @@ def friend_island(query: Query) -> dict:
     }
 
 
+@endpoint("pdw.home.campaign_island_list")
+def campaign_island_list(_query: Query) -> dict:
+    """Return the special homes on their own map ("Go to the special home.")."""
+    return {"campaign_island_list": [
+        {"campaign_island_id": CAFE_ID, "campaign_island_name": cafe_name(current_language())},
+        {"campaign_island_id": MOVIE_ID, "campaign_island_name": movie_name(current_language())},
+    ]}
+
+
+@endpoint("pdw.home.campaign_island_bridge")
+def campaign_island_bridge(query: Query) -> dict:
+    """Show the rainbow to a special home's island. The one of the movie appears for Reshiram and Zekrom only."""
+    if query_int(query, "campaign_island_id", CAFE_ID) == MOVIE_ID and not _dreams_of_the_movie():
+        return {"error": {"code": 400, "details": {"campaign_island_bridge": promotions.words("need_dragon")}}}
+    return {}
+
+
+def _dreams_of_the_movie() -> bool:
+    return pokemon.get_sleeper().get("pokemon_no") in (promotions.RESHIRAM, promotions.ZEKROM)
+
+
+@endpoint("pdw.dreamland.campaign_island_game_clear", methods=("POST",))
+def campaign_island_game_clear(query: Query) -> dict:
+    """Victini's treasure box was opened (or not). A win opens the C-Gear skin of the tucked-in Pokémon on the Promotions page.
+
+    `result` is md5(1 + token) for a win. The token is null here, which Flash adds as 0 or writes as "null".
+    is_game picks the picture that is shown: 0 for a first win, 1 for the next ones.
+    """
+    won = query.get("result") in _MOVIE_GAME_WON and _dreams_of_the_movie()
+    return {"is_game": int(promotions.add_movie_win(pokemon.get_sleeper()["pokemon_no"])) if won else 0}
+
+
 def _send_request(other_id: str) -> bool:
     """Send a Dream Pal request and return whether the two players are now Dream Pals."""
     me = save_data.require_gscd()
@@ -257,6 +292,8 @@ def pdw_start(_query: Query) -> dict:
     if member.get("first_flag") == 0:
         update["first_flag"] = 1
     save_data.update_member(update)
+
+    befriend.send_waiting()  # gifts of the Promotions page that came while no Pokémon was dreaming
 
     # after the reset above, so the bonus counts toward this session's points
     owner = accounts.get_gscd_owner(gscd)

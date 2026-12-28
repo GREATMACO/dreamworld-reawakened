@@ -148,6 +148,11 @@ def award_points(amount: int, gscd: str | None = None) -> None:
     change_member(add, gscd)
 
 
+def change_player_data(change: Callable[[PlayerData], None]) -> None:
+    """Atomically apply `change` (which edits the linked game's player_data in place) and save it."""
+    db.update(require_gscd(), "player_data", cast(Callable[[dict], None], change))
+
+
 def use_dreamland_visit(gscd: str | None = None) -> bool:
     """Use up a Dream Island visit if the session has one, and return whether it did."""
     used = False

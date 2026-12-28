@@ -21,15 +21,19 @@ T = TypeVar("T")
 
 # Not post-processing any of the raw data for now.
 _DREAMLAND = load_json_data("dream_islands")
+# The Pokémon Café Forest. The Pokémon, their moves and the items are documented (Serebii, Bulbapedia, PKHeX). Our own are
+# the odds, the ids and the places, which are those of Pleasant Forest: the two maps have the same ones.
+_SPECIAL = load_json_data("special_islands")
 # island area id (3-9) -> {"req_points": {"bw", "b2w2"}, "req_badges": {"bw", "b2w2"}}
 # (type preferences: _AREA_BONUS)
 _UNLOCKS: dict[str, dict[str, dict[str, int]]] = _DREAMLAND["unlocks"]
-_SLOTS = {int(object_id): slot for object_id, slot in _DREAMLAND["objects"].items()}
+_SLOTS = {int(object_id): slot for object_id, slot in {**_DREAMLAND["objects"], **_SPECIAL["objects"]}.items()}
 _CONTENTS = {c["object_pokemon_id"]: c for slot in _SLOTS.values() for c in slot["contents"]}
 _GENDERLESS_SEX_ID = 9  # sex_id of genderless rows in dream_islands.json; pokemon.json gender_ratio says [2]
 
 OBJECTS_PER_VISIT = 17
 B2W2_AREA_OFFSET = 100  # B2W2 use areas 103-109
+CAFE_FOREST = 50  # the same for all games
 MINIGAME_POINTS = 20
 TREE_BUBBLES = 10  # as many as pdw_dreamtree.swf draws
 SPECIAL_MOVE_COUNT = 4  # waza_count: every live capture says 4
@@ -212,17 +216,26 @@ def top(_query: Query) -> dict:
     """
     player = save_data.read_member()
     b2w2 = is_b2w2(player["rom_id"])
-    points = player["experiment_point"]
 
     area_id = _pick_area(player, "b2w2" if b2w2 else "bw")
     if b2w2:
         area_id = str(int(area_id) + B2W2_AREA_OFFSET)
+    return _visit(player, int(area_id), _DREAMLAND["areas"][area_id])
 
+
+@endpoint("pdw.dreamland.campaign_island_top")
+def campaign_island_top(_query: Query) -> dict:
+    """Build a visit to the Pokémon Café Forest, where the special home's bridge leads. It counts like any other visit."""
+    return _visit(save_data.read_member(), CAFE_FOREST, _SPECIAL["areas"][str(CAFE_FOREST)])
+
+
+def _visit(player: Member, area_id: int, area_objects: list[int]) -> dict:
+    """Use up a visit and put objects on the island."""
     if not save_data.use_dreamland_visit():
-        return {"dreamland_area_id": int(area_id), "object_list": []}
+        return {"dreamland_area_id": area_id, "object_list": []}
 
-    unlocked = [object_id for object_id in _DREAMLAND["areas"][area_id]
-                if _SLOTS[object_id]["min_points"] <= points]
+    unlocked = [object_id for object_id in area_objects
+                if _SLOTS[object_id]["min_points"] <= player["experiment_point"]]
     visit = sample(unlocked, min(OBJECTS_PER_VISIT, len(unlocked)))
 
     object_list = [_object_entry(object_id, _SLOTS[object_id], player["world_id"]) for object_id in visit]
@@ -232,7 +245,7 @@ def top(_query: Query) -> dict:
     session[_VISIT_DREAM] = befriend.dream_id()
 
     return {
-        "dreamland_area_id": int(area_id),
+        "dreamland_area_id": area_id,
         "object_list":       object_list,
     }
 
