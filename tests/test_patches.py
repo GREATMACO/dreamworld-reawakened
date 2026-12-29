@@ -5,7 +5,7 @@ import pytest
 
 from utils.patching import SWF_PATHS
 from utils.patching.ffdec import _patched_path
-from utils.patching.swf_patches import INSERTIONS
+from utils.patching.swf_patches import INSERTIONS, _discardTree
 
 
 def swf_body(name: str) -> bytes:
@@ -58,6 +58,17 @@ def test_the_treasure_chest_is_not_taken_apart(name: str) -> None:
     """The ice cream game puts the only chest into itself. Taken apart with the game it stayed invisible, and nobody could
     choose a Berry at the Tree of Dreams any more, see _discardTree."""
     assert b"chest_main" in swf_body(name)
+
+
+def test_taking_a_screen_apart_never_stops_the_game() -> None:
+    """getChildAt() gives null for a clip that was not built yet. Asking it for its name threw in the middle of closing a mini
+    game: the game was gone, the island never came back, and the player saw a white screen (2026-12-28)."""
+    loop = _discardTree[_discardTree.index("while(i >= 0)"):]
+    assert loop.index("try") < loop.index("getChildAt") < loop.index("if(child && child.name") < loop.index("catch(error:Error)")
+    assert loop.count("getChildAt") == 1  # nothing outside of the check
+    for name in ("pdw_home.swf", "pdw_island.swf", "pdw_main.swf"):
+        users = [i for i in INSERTIONS[name] if "function discardTree(" in i.replacement]
+        assert users and all(_discardTree in i.replacement for i in users)
 
 
 def test_pokemon_rest_while_nobody_sees_them() -> None:

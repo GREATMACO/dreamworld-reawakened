@@ -117,6 +117,39 @@ def _privacy_dialog_subs(lang: str) -> tuple[Substitution, ...]:
     return (Substitution(old.encode(), new.format(page=html.escape(ACCOUNT_PAGE, quote=True)).encode()),)
 
 
+# An account without a game: the 2012 site had a demo with Fennel's Munna for it, this server has none. The front page answered a click
+# on the Dream World with "Next access available: in NaN hours", and the pages that need a game sent the player to "New user? Sign up
+# here". With ACCOUNT_PAGE both lead to the page where the game is added.
+_NO_GAME_PAGES = (
+    Substitution(
+        b"      if (that.level == PGL.NOT_SIGNED_UP && ",
+        f"      if (that.level == PGL.TRIAL && /^\\/(pdw|customize|mailer)\\//.test(location.pathname)) {{\n"
+        f"        location.replace({json.dumps(ACCOUNT_PAGE)});\n"
+        "      }\n".encode() + b"      if (that.level == PGL.NOT_SIGNED_UP && "),
+) if ACCOUNT_PAGE else ()
+_NO_GAME_CLICK = (
+    Substitution(
+        b"  onPDWClick: function(event) {\n",
+        b"  onPDWClick: function(event) {\n"
+        + f"    if (this.level == PGL.TRIAL) {{ location = {json.dumps(ACCOUNT_PAGE)}; return false; }}\n".encode()),
+) if ACCOUNT_PAGE else ()
+# The sentence that offers the demo. The next one says that a game has to be registered, and stays.
+_DEMO_OFFER = {
+    "ja": "ポケモンドリームワールドを体験版でお楽しみいただけます。<br />",
+    "en": "You can play the demo version in the Pok\u00e9mon Dream World.<br />",
+    "fr": "Vous pouvez jouer \u00e0 la version d'essai du Pok\u00e9mon Dream World.<br />",
+    "it": "Divertiti a giocare con<br />la modalit\u00e0 demo!<br />",
+    "de": "Du kannst eine Demoversion der Pok\u00e9mon Dream World spielen. ",
+    "es": "Puedes divertirte con la versi\u00f3n de prueba de Pok\u00e9mon Dream World.<br />",
+    "ko": "PDW를 체험판으로 즐길 수 있습니다.<br />",
+}
+
+
+def _no_demo_offer(lang: str) -> Substitution:
+    prompt = b'<div class="signup-prompt">'
+    return Substitution(prompt + _DEMO_OFFER[lang].encode(), prompt)
+
+
 _RUFFLE_CONFIG_JS = b"""\
 window.RufflePlayer = window.RufflePlayer || {};
 (function() {
@@ -433,6 +466,10 @@ def _file_subs(lang: str) -> dict[str, tuple[Substitution, ...]]:
                 b"return { check: '/pglcheck', form: '/login/pgl.html' };"
             ),
             *_PHONE_SOUND_PATCHES,
+            *_NO_GAME_PAGES,
+            # The Dream World status of such an account: "No Pokémon is asleep. Tuck in your Pokémon with Game Sync."
+            Substitution(b"    if (this.level == PGL.TRIAL) {\n      r.wakeup_visibility = \n",
+                         b"    if (false) {\n      r.wakeup_visibility = \n"),
             # The site turned iPhones and iPads away because they have no Flash. Ruffle runs there; it only needs WebAssembly.
             Substitution(b"if (this.pageHasFlash && navigator.userAgent.match(/iPad|iPhone|iPod/)) {",
                          b"if (this.pageHasFlash && !window.WebAssembly) {"),
@@ -454,6 +491,7 @@ def _file_subs(lang: str) -> dict[str, tuple[Substitution, ...]]:
         "swfembed2.js": (_swf_embed_patch(lang), _VOLUME_SLIDER_PATCHES, _RETURN_HOME_PATCH),
         "swfembed3.js": (_swf_embed_patch(lang), _VOLUME_SLIDER_PATCHES, _RETURN_HOME_PATCH),
         "top.js": (
+            *_NO_GAME_CLICK,
             # For now we force JA/KO to use the same login flow as the EU languages.
             Substitution(
                 b"      if (PGL.language == 'ja') {\n"
@@ -572,7 +610,10 @@ def _file_subs(lang: str) -> dict[str, tuple[Substitution, ...]]:
                 b"validate(path[1], ['global-records', 'gts', 'gbu', 'wifi-competitions'])",
             ),
         ),
-        "index.html": _privacy_dialog_subs(lang),
+        "index.html": (*_privacy_dialog_subs(lang), _no_demo_offer(lang)),
+        # fonts of Google's servers, which would learn who visits us; Verdana is next in line
+        "top.css": (Substitution(b"@import url(http://fonts.googleapis.com/css?family=Lato:700);", b""),),
+        "report.css": (Substitution(b"@import url(http://fonts.googleapis.com/css?family=Lato:400,700,900|Nova+Mono);", b""),),
     }
 
 # The start page asks for a password and looks like the 2012 original, so a popup says whose it is until it is closed once
@@ -611,6 +652,7 @@ def _global_subs(lang: str) -> tuple[Substitution, ...]:
           for link in SUPPORTED_LANGUAGES),
         Substitution(b"http://cdn2.pokemon-gl.com", b""),
         Substitution(f"http://gus.pokemon.com/{lang}".encode(), f"/pgl-363/{lang}".encode()),
+        Substitution(b"http://gus.pokemon.com/en", b"/pgl-363/en"),  # an English page that stands in for a missing one
         Substitution(b"https://assets.pokemon.com", b"/assets.pokemon.com"),
         Substitution(b"https://www.pokemon.com", b"/www.pokemon.com"),
         Substitution(f"https://edgecastcdn.net/002759/origin/gus.pokemon/{lang}/".encode(), f"/pgl-363/{lang}/".encode()),
@@ -658,6 +700,12 @@ def _fan_footer(data: bytes) -> bytes:
     # the older template has dark grey text on black
     readable = _FAN_LINE.replace(b"11px", b"11px; color: #999")
     return _FOOTER_LINE.sub(lambda m: m.group(1) + (readable if b"footer-copy-row" in m.group(1) else _FAN_LINE), _FOOTER_LOGOS.sub(b"", data))
+
+
+# Every page of the 2012 site reports its visitors to the Google Analytics account of the companies.
+_ANALYTICS = re.compile(rb"\(function\(\) \{\s*var ga = document\.createElement\('script'\);.*?google-analytics\.com/ga\.js';.*?\}\)\(\);", re.DOTALL)
+# "Pokémon DW Usage Level": the page behind it was not archived.
+_USAGE_LINK = re.compile(rb'<li><a href="" class="trafficy">[^<]*</a></li>')
 
 
 # Inside a frame on another website (dualscreenduels.pages.dev/dreamworld) a link to a third site would only show an error page,
@@ -799,6 +847,7 @@ _PHONE_PLAY = b"""\
 
 def _patch_page(data: bytes) -> bytes:
     """Footer, links and Flash player of an HTML page."""
+    data = _USAGE_LINK.sub(b"", _ANALYTICS.sub(b"", data))
     data, is_game = _GAME_START.subn(lambda m: _START_SIDEWAYS + m.group() + b"});", data, count=1)
     # The start page asks as well: that is where a phone opens the Dream World, also after a login or at the end of a game.
     is_start = b'id="dsd-note"' in data

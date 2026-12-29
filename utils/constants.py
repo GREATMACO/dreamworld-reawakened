@@ -9,6 +9,9 @@ SECONDS_PER_DAY = 24 * SECONDS_PER_HOUR
 WATERINGCAN_ID = 1
 SHARE_SHELF_ID = 301
 
+DEMO_AVATAR_ID = 4  # of an account without a game
+WORLD_ID = 1  # member.world_id of every player
+
 
 class Rom(IntEnum):
     """member.rom_id: which cartridge the Game Sync ID belongs to (raw_text/*/game.txt order)."""

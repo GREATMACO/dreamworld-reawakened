@@ -146,6 +146,14 @@ scenes and passwords, once per account and without an end date (`utils/promotion
 `utils/befriend.py`, `patches/campaign.patched.swf`). Pokémon Bistro (minigame 11) starts in Ruffle and has its places on the islands again
 (`patches/game11.patched.swf`, `json_data/dream_islands.json`).
 
+Modified 2026-12-29: taking a closed mini game or a left screen apart can no longer stop the Dream World. It ran into clips that were not built yet, and the
+island stayed white after the game (`utils/patching/swf_patches.py`, `patches/pdw_island.patched.swf`, `patches/pdw_home.patched.swf`, `patches/pdw_main.patched.swf`).
+
+Also 2026-12-29: the archived pages no longer load Google Analytics or Google Fonts (`utils/patching/substitutions.py`). An account without a linked game is led
+to the account page instead of running into script errors, and a login learns of a game linked later (`utils/assets.py`, `utils/auth.py`, `api/server.py`,
+`api/pgl_top.py`, `api/pgl_member.py`). Where the archive has no page in a language for an ended login, a server error, Reports or GBU, the English one is shown.
+Links that led nowhere are gone.
+
 # Things that are not working
 
 - E-Z Mail

@@ -43,7 +43,7 @@ def log_out() -> None:
 
 def drop_stale_session() -> None:
     """Log the session out if it was ended or remembered long enough, its password was changed, or its Game Sync ID now
-    belongs to another account.
+    belongs to another account. A login from before the account got its first game, in another browser, learns of the game here.
     """
     if "username" not in session:
         return
@@ -54,3 +54,5 @@ def drop_stale_session() -> None:
             or ("login_id" in session and accounts.is_login_ended(session["login_id"]))
             or (gscd and accounts.get_gscd_owner(gscd) != account["username"])):
         session.clear()
+    elif not gscd and account["active_gscd"] and accounts.get_gscd_owner(account["active_gscd"]) == account["username"]:
+        session["gscd"] = account["active_gscd"]

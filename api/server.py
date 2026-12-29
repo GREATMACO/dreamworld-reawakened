@@ -17,11 +17,11 @@ from api import pgl_top
 from api.dls import dls
 from api.routes import HANDLERS, Query, load_handlers
 from api.signup import signup
-from config import SUPPORTED_LANGUAGES, get_secret_key
+from config import DEFAULT_LANGUAGE, SUPPORTED_LANGUAGES, get_secret_key
 from game_sync_server.entralinked.utility.db_manager import db
 from utils import save_data
 from utils.account_manager import accounts
-from utils.assets import not_found, path_inside, resolve_static, revalidated, serve_file, site_dir
+from utils.assets import find_page, not_found, path_inside, resolve_static, revalidated, serve_file, site_dir
 from utils.auth import REMEMBER_SECONDS, drop_stale_session, log_out
 from utils.language import LANGUAGE_COOKIE, current_language
 from utils.patching import SWF_PATHS, get_patched_swf
@@ -67,9 +67,12 @@ def _left_to_the_companion(api_name: str | None, query: Query) -> bool:
 def rewrite_incoming_path() -> WerkzeugResponse | None:
     """Enforce a trailing slash on paths that map to a site directory."""
     path = request.path
-    site_path = path_inside(site_dir(current_language()), path.lstrip("/"))
-    if not path.endswith("/") and site_path and site_path.is_dir():
-        return redirect(f"{path}/", 301)
+    if path.endswith("/"):
+        return None
+    for lang in (current_language(), DEFAULT_LANGUAGE):  # find_page() looks in both
+        site_path = path_inside(site_dir(lang), path.lstrip("/"))
+        if site_path and site_path.is_dir():
+            return redirect(f"{path}/", 301)
     return None
 
 
@@ -217,13 +220,9 @@ def catch_all(path: str) -> Response | WerkzeugResponse:
     if special:
         return special
 
-    # find first HTML file inside given directory
-    dir_path = path_inside(site_dir(current_language()), path)
-    if dir_path and dir_path.is_dir():
-        index = min(dir_path.glob("*.html"), default=None)
-        if index is None:
-            return not_found(full_path)
-        return serve_file(index)
+    page = find_page(path)
+    if page:
+        return serve_file(page)
 
     # static asset
     found = resolve_static(full_path)

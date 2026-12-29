@@ -391,6 +391,7 @@ _discardTree = dedent("""\
         var clip:flash.display.MovieClip = object as flash.display.MovieClip;
         var loader:flash.display.Loader = object as flash.display.Loader;
         var container:flash.display.DisplayObjectContainer = object as flash.display.DisplayObjectContainer;
+        var child:flash.display.DisplayObject = null;
         var i:int = 0;
         if(clip)
         {
@@ -409,11 +410,19 @@ _discardTree = dedent("""\
             i = container.numChildren - 1;
             while(i >= 0)
             {
-                if(container.getChildAt(i).name != "chest_main")
+                // a clip that was not built yet is null here, and a clip that goes may take others along
+                try
                 {
-                    this.discardTree(container.getChildAt(i));
+                    child = container.getChildAt(i);
+                    if(child && child.name != "chest_main")
+                    {
+                        this.discardTree(child);
+                    }
+                    container.removeChildAt(i);
                 }
-                container.removeChildAt(i);
+                catch(error:Error)
+                {
+                }
                 i--;
             }
         }

@@ -8,7 +8,7 @@ from pathlib import Path
 
 from flask import Response, current_app, request
 
-from config import ROOT_DIR, SUPPORTED_LANGUAGES
+from config import DEFAULT_LANGUAGE, ROOT_DIR, SUPPORTED_LANGUAGES
 from utils.language import current_language
 from utils.patching import apply_substitutions, drop_bitmap_caches, guard_gotos
 
@@ -39,6 +39,24 @@ def _guarded_mini_game(file_path: Path) -> bytes:
         return data
 
 
+_GUIDE = re.compile(rb'<li class="menu\d\d"><a href="/(support/faq/(\w\w)/\w+\.pdf)".*?</li>', re.DOTALL)
+_GUIDES_SECTION = re.compile(rb'<dl class="supprot_comDl clear">(?:(?!</dl>).)*txtimg04\.gif.*?<div class="supprot_pdfBox clearfix">.*?</p>\s*</div>', re.DOTALL)
+
+
+def _only_archived_guides(data: bytes) -> bytes:
+    """Take the PDF guides that were not archived off the Support page, and the whole section if there are none."""
+    left = 0
+
+    def keep(match: re.Match[bytes]) -> bytes:
+        nonlocal left
+        is_there = (site_dir(match[2].decode()) / match[1].decode()).is_file()
+        left += is_there
+        return match[0] if is_there else b""
+
+    data, guides = _GUIDE.subn(keep, data)
+    return _GUIDES_SECTION.sub(b"", data) if guides and not left else data
+
+
 def read_and_patch(file_path: Path) -> bytes:
     """Return the file's contents, with the text or mini game patches applied if there are any for it."""
     if file_path.suffix.lower() == ".swf" and MINI_GAMES_DIR in file_path.as_posix():
@@ -47,7 +65,7 @@ def read_and_patch(file_path: Path) -> bytes:
     data = file_path.read_bytes()
 
     if file_path.suffix.lower() in PATCHABLE_EXTENSIONS:
-        data = apply_substitutions(data, file_path.name)
+        data = _only_archived_guides(apply_substitutions(data, file_path.name))
 
     return data
 
@@ -117,6 +135,23 @@ def find_file(path: Path | None) -> Path | None:
         if candidate.name.lower() == name and candidate.is_file():
             return candidate
 
+    return None
+
+
+def find_page(path: str) -> Path | None:
+    """Return the HTML file of a site directory, or None.
+
+    The archive lacks some pages in some languages, among them those for a login that expired and for a server error. The
+    English one stands in for them; its scripts write their texts in the visitor's language.
+    """
+    for lang in dict.fromkeys((current_language(), DEFAULT_LANGUAGE)):
+        page = path_inside(site_dir(lang), path)
+        if page and page.is_dir():
+            page = min(page.glob("*.html"), default=None)
+        elif page and page.suffix.lower() not in (".html", ".php"):
+            continue
+        if page and page.is_file():
+            return page
     return None
 
 

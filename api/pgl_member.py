@@ -10,14 +10,13 @@ from api.routes import Query, endpoint, query_int
 from game_sync_server.entralinked.utility.db_manager import db
 from utils import areas, pokemon, save_data, text
 from utils.account_manager import accounts, privacy_level
-from utils.constants import DreamPalStatus, PlayerStatus
+from utils.constants import DEMO_AVATAR_ID, DreamPalStatus, PlayerStatus
 from utils.language import game_language
 from utils.messages import message
 from utils.models import PRIVACY_LEVELS, Member
 
 GSCD_LENGTH = 10
 MAX_LINKED_GSCDS = 4  # one for each of Black, White, Black 2 and White 2
-DEMO_AVATAR_ID = 4
 MAX_BATTLE_VIDEOS = 6  # two rows on My Page
 
 EVERYONE = PRIVACY_LEVELS.index("everyone")
@@ -122,10 +121,10 @@ def init_create_confirm(query: Query) -> dict:
 def my_pdw_profile(_query: Query) -> dict:
     """Return the player's Dream World profile with their island and tucked-in Pokémon.
 
-    A demo player uses Fennel's Munna.
+    An account without a game has neither, but My Page needs the list.
     """
     if not session.get("gscd"):
-        return {}
+        return {"encount_pokemons": []}
     return _pdw_profile(session["gscd"])
 
 

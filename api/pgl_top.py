@@ -9,7 +9,7 @@ from game_sync_server.entralinked.utility.db_manager import db
 from utils import language, managers, save_data, text
 from utils.account_manager import accounts, privacy_level
 from utils.auth import log_in
-from utils.constants import SECONDS_PER_DAY, SECONDS_PER_HOUR
+from utils.constants import DEMO_AVATAR_ID, SECONDS_PER_DAY, SECONDS_PER_HOUR, WORLD_ID
 from utils.messages import message
 from utils.models import Account, Member
 
@@ -86,7 +86,9 @@ def _member_data(account: Account) -> dict:
     if "gscd" not in session:
         if not account["registered"]:
             return {"member": {}}
-        return {"member": {"pgl_name": account["username"], "trial_flag": 1, "gsid_count": 0}}
+        # the pages show the avatar and ask for the traffic of the world; without them they ask for undefined.png and trial_NaN
+        return {"member": {"pgl_name": account["username"], "trial_flag": 1, "gsid_count": 0,
+                           "avator_id": DEMO_AVATAR_ID, "world_id": WORLD_ID}}
 
     response = save_data.read_player_data()
     member = response.get("member")
