@@ -154,11 +154,12 @@ def item_trade_update(query: Query) -> list[ShareSlot]:
     item_id = int(query["item_id"])
     me = save_data.require_gscd()
     owner = visits.find_player(int(query["other_member_id"]))
+    other_material_id = int(query["other_material_id"])  # before the item leaves the chest
     shelf = managers.get_shelf(owner)
     chest = managers.get_chest()
     chest.remove_item(item_id, 1)
     try:
-        material_id = shelf.swap(int(query["other_material_id"]), item_id, me)
+        material_id = shelf.swap(other_material_id, item_id, me)
     except ValueError:
         chest.add_item(item_id, 1)
         raise

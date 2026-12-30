@@ -44,6 +44,7 @@ window.fetch({ url: url, method: method }).then(function (r) { finish(r.status);
     (READ, ["over"], "GET", ["page /", 1]),  # the hour of play is over
     (READ, [500], "GET", [500, 1]),  # these SWFs answer it themselves
     (CHEST, [500], "GET", ["page /error.php?code=500", 1]),
+    (CHEST, [400], "GET", ["page /error.php?code=500", 1]),
     ("/src/swf/x.swf", ["offline", 502, 200], "GET", [200, 3]),
     ("/src/swf/x.swf", [502], "GET", [502, 8]),
     ("/src/swf/x.swf", [404], "GET", [404, 1]),

@@ -16,6 +16,9 @@ SAVE_DIR = Path(os.environ.get("DW_SAVE_DIR", ROOT_DIR / "save_data"))
 SECRET_KEY_PATH = SAVE_DIR / "flask_secret_key.txt"
 EMAIL_CONFIG_PATH = ROOT_DIR / "email_config.json"
 
+# The biggest request body taken: far above any form of the site (a whole DS save is 512 KB), far below the container's memory.
+MAX_BODY_BYTES = 1024 * 1024
+
 SUPPORTED_LANGUAGES = ("ja", "en", "fr", "it", "de", "es", "ko")
 DEFAULT_LANGUAGE = "en"
 

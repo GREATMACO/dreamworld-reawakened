@@ -64,7 +64,8 @@ def census(_query: Query) -> dict:
         })
 
     return {
-        "census_list":  [{"lead": lead, "ranking_list": ranking_list}],
+        # no list without a ranking: the home page's ticker reads the first entry of each
+        "census_list":  [{"lead": lead, "ranking_list": ranking_list}] if ranking_list else [],
         "country_list": country_list,
         "updated_at":   int(time.time()),
     }

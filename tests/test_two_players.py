@@ -379,3 +379,12 @@ def test_the_log_out_button_logs_out(players) -> None:
     answer = ash.client.get("/?p=logout")
     assert (answer.status_code, answer.headers["Location"]) == (302, "/")
     assert ash.get("pgl.top.init") == {}
+
+
+def test_a_pal_who_woke_up_is_not_offered_for_a_visit(players) -> None:
+    ash, gary = players
+    ash.post("pdw.home.friend_request", friend_member_savedata_id=gary.id)
+    gary.post("pdw.home.friend_request", friend_member_savedata_id=ash.id)
+    assert ash.get("pdw.home.friend_list")["cnt"] == 1
+    db.update(gary.gscd, "sleeping_pokemon", lambda sleeper: sleeper.clear())
+    assert ash.get("pdw.home.friend_list") == {"list": [], "cnt": 0}

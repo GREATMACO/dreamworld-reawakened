@@ -148,7 +148,9 @@ def friend_list(query: Query) -> dict:
     """
     me = save_data.require_gscd()
     visit_counts = db.dream_pal_visit_counts(me)
-    pals = [(save_data.read_member(pal), visit_counts[pal]) for pal in db.dream_pals(me, DreamPalStatus.PALS)]
+    # only pals who can be visited now, as on the map: visiting one who has woken up fails
+    pals = [(save_data.read_member(pal), visit_counts[pal])
+            for pal in db.dream_pals(me, DreamPalStatus.PALS) if visits.can_see(me, pal)]
     def by_name(pal: tuple[Member, int]) -> str:
         return (pal[0].get("pgl_name") or "").casefold()
 

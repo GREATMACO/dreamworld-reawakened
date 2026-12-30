@@ -351,7 +351,7 @@ _CONNECTION_GUARD_JS = b"""\
           return call ? leave('/error.php?code=' + response.status) : response;
         }
         // the Treasure Chest has no answer to a server error either
-        if (response.status === 500 && /item_list/.test(decodeURIComponent(url))) { return leave('/error.php?code=500'); }
+        if ((response.status === 500 || response.status === 400) && /item_list/.test(decodeURIComponent(url))) { return leave('/error.php?code=500'); }
         return response;
       }, function(error) {
         if (reads && tries < TRIES) { return again(); }
@@ -651,6 +651,9 @@ def _global_subs(lang: str) -> tuple[Substitution, ...]:
         *(Substitution(f'href="http://{link}.pokemon-gl.com"'.encode(), f'href="/language/{link}"'.encode())
           for link in SUPPORTED_LANGUAGES),
         Substitution(b"http://cdn2.pokemon-gl.com", b""),
+        # the scripts ask for our own files over http, which the browser blocks for Flash movies
+        *(Substitution(f"'http://' + {name}.get".encode(), f"'//' + {name}.get".encode())
+          for name in ("host", "this.host", "that.host", "self.host", "PGL.Report.host")),
         Substitution(f"http://gus.pokemon.com/{lang}".encode(), f"/pgl-363/{lang}".encode()),
         Substitution(b"http://gus.pokemon.com/en", b"/pgl-363/en"),  # an English page that stands in for a missing one
         Substitution(b"https://assets.pokemon.com", b"/assets.pokemon.com"),
@@ -705,6 +708,8 @@ def _fan_footer(data: bytes) -> bytes:
 # Every page of the 2012 site reports its visitors to the Google Analytics account of the companies.
 _ANALYTICS = re.compile(rb"\(function\(\) \{\s*var ga = document\.createElement\('script'\);.*?google-analytics\.com/ga\.js';.*?\}\)\(\);", re.DOTALL)
 # "Pokémon DW Usage Level": the page behind it was not archived.
+# The Support pages load a second jQuery that was not archived; the site's own, loaded before it, does the work.
+_MISSING_JQUERY = re.compile(rb'<script type="text/javascript" src="/support/assets/\w\w/js/jquery\.min\.js"></script>')
 _USAGE_LINK = re.compile(rb'<li><a href="" class="trafficy">[^<]*</a></li>')
 
 
@@ -848,6 +853,7 @@ _PHONE_PLAY = b"""\
 def _patch_page(data: bytes) -> bytes:
     """Footer, links and Flash player of an HTML page."""
     data = _USAGE_LINK.sub(b"", _ANALYTICS.sub(b"", data))
+    data = _MISSING_JQUERY.sub(b"", data)
     data, is_game = _GAME_START.subn(lambda m: _START_SIDEWAYS + m.group() + b"});", data, count=1)
     # The start page asks as well: that is where a phone opens the Dream World, also after a login or at the end of a game.
     is_start = b'id="dsd-note"' in data

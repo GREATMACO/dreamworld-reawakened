@@ -32,7 +32,7 @@ def main() -> None:
         os.environ["DW_LANG"] = args.lang
 
     try:
-        from config import EmailNotConfiguredError, get_email_config
+        from config import MAX_BODY_BYTES, EmailNotConfiguredError, get_email_config
     except ValueError as e:  # an unsupported language
         parser.error(str(e))
 
@@ -56,6 +56,7 @@ def main() -> None:
     app = create_app()
     app.logger.info("Server started!%s", " (debug mode)" if args.debug else "")
     serve(app, host="0.0.0.0", port=PORT, threads=SERVER_THREADS, connection_limit=CONNECTION_LIMIT,
+          max_request_body_size=MAX_BODY_BYTES,  # waitress takes 1 GB by default
           trusted_proxy="127.0.0.1", trusted_proxy_headers={"x-forwarded-proto"}, clear_untrusted_proxy_headers=True)
 
 

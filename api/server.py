@@ -4,12 +4,14 @@ It serves the ?p=<endpoint> API (api/routes.py), Trainer Club sign-up
 (api/signup.py), and the mirrored site assets with their patches (utils/assets.py).
 """
 import atexit
+import functools
 import json
 import logging
+from collections.abc import Callable
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-from flask import Blueprint, Flask, Response, current_app, redirect, request, session
+from flask import Blueprint, Flask, Response, current_app, jsonify, redirect, request, session
 from werkzeug.wrappers import Response as WerkzeugResponse
 
 import config
@@ -132,13 +134,31 @@ def _call_api(method: str, query: Query) -> Response:
     return Response(json.dumps(handler(query)), content_type="application/json; charset=utf-8", headers=NO_CACHE_HEADERS)
 
 
+# What the handlers raise for a missing or unusable parameter. The traceback is logged, so a bug of our own that raises one of
+# these still shows.
+_BAD_INPUT = (KeyError, ValueError, OverflowError)
+
+
+def _bad_input_is_400(route: Callable[[], Response]) -> Callable[[], Response]:
+    @functools.wraps(route)
+    def checked() -> Response:
+        try:
+            return route()
+        except _BAD_INPUT:
+            current_app.logger.warning("Bad %s request", request.method, exc_info=True)
+            return Response(status=400)  # no body: "{}" is what a call that worked answers
+    return checked
+
+
 @site.get("/api/")
+@_bad_input_is_400
 def api_get() -> Response:
     """Handle an API call with its parameters in the query string."""
     return _call_api("GET", _params(request.query_string.decode()))
 
 
 @site.post("/api/")
+@_bad_input_is_400
 def api_post() -> Response:
     """Handle an API call with parameters in the query string and the form body."""
     url_query = _params(request.query_string.decode())
@@ -200,6 +220,13 @@ def ruffle_file(name: str) -> Response:
 # Site files
 # ---------------
 
+@site.route("/swf/json/battledata.json")
+@site.route("/swf/json/battledata_<lang>.json")
+def battle_ticker(lang: str = "ja") -> Response:
+    """The recent Battle Competition matches on the maps. There is no data for them, so the list is empty."""
+    return jsonify(battle_history_list=[])
+
+
 @site.route("/", defaults={"path": ""})
 @site.route("/<path:path>")
 def catch_all(path: str) -> Response | WerkzeugResponse:
@@ -247,6 +274,7 @@ def create_app() -> Flask:
     app.config.update(SESSION_COOKIE_SAMESITE="Lax", SESSION_COOKIE_SECURE=bool(config.ACCOUNT_PAGE))
     # Only a changed session is sent again: with an answer to every call, a slow one could bring back an older state of the island.
     app.config.update(PERMANENT_SESSION_LIFETIME=REMEMBER_SECONDS, SESSION_REFRESH_EACH_REQUEST=False)
+    app.config["MAX_CONTENT_LENGTH"] = config.MAX_BODY_BYTES
     app.register_blueprint(signup)
     app.register_blueprint(dls)
     app.register_blueprint(site)
@@ -254,8 +282,10 @@ def create_app() -> Flask:
     @app.after_request
     def upgrade_insecure_requests(response: Response) -> Response:
         # Force HTTPS everywhere.
-        if request.is_secure:
-            response.headers["Content-Security-Policy"] = "upgrade-insecure-requests"
+        # Behind the HTTPS proxy the request arrives here as plain HTTP, so ACCOUNT_PAGE says so, as for the cookie.
+        # The proxy widens frame-ancestors to the website; without it in here it would add none of its own.
+        if request.is_secure or config.ACCOUNT_PAGE:
+            response.headers["Content-Security-Policy"] = "upgrade-insecure-requests; frame-ancestors 'self'"
         return response
 
     @app.teardown_appcontext
