@@ -603,11 +603,11 @@ def _file_subs(lang: str) -> dict[str, tuple[Substitution, ...]]:
                 b"if (data.rom_id == 22 || data.rom_id == 23) {",
             ),
         ),
-        # /report/ opened the GTS tab, which has no data here; the first name listed is the default tab
+        # the GTS tab's map draws single trades with trainer names, which this server does not publish: no trade, no drawing
         "report.js": (
             Substitution(
-                b"validate(path[1], ['gts', 'gbu', 'wifi-competitions', 'global-records'])",
-                b"validate(path[1], ['global-records', 'gts', 'gbu', 'wifi-competitions'])",
+                b"var tradeIndex = Math.floor(Math.random() * data.trade_list.length);",
+                b"if (!data.trade_list.length) { return; }\r\n        var tradeIndex = Math.floor(Math.random() * data.trade_list.length);",
             ),
         ),
         "index.html": (*_privacy_dialog_subs(lang), _no_demo_offer(lang)),

@@ -160,6 +160,8 @@ stored in the browser only.
 
 Also 2026-12-30: Game Pals by friend code (utils/pals.py) and E-Z Mail between Dream Pals (api/pgl_mail.py, utils/mail.py).
 
+Also 2026-12-30: the GTS report pages show the server's own anonymous totals (api/pgl_gts.py); fixes to Block, mail and Share Shelf.
+
 # Things that are not working
 
 - GBU

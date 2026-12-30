@@ -28,7 +28,6 @@ EMPTY_LISTS: dict[str, dict[str, object]] = {
     "GET": {
         "gbu.worldbattle.worldbattle_list": [],  # Wi-Fi Competitions
         "gts.journal.trade_list": {"trade_list": []},  # the trades on the home page's map
-        "pgl.mail.friend_list": {"cnt": 0, "list": []},  # E-Z Mail goes to Dream Pals only (api/pgl_mail.py)
     },
 }
 

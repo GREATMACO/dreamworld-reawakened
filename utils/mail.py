@@ -1,4 +1,4 @@
-"""E-Z Mail between Dream Pals: who may write to whom, and the mail table.
+"""E-Z Mail between Dream Pals and Game Pals: who may write to whom, and the mail table.
 
 A mail holds ids only (utils/mail_texts.py), never text. Privacy "nobody" sends and receives nothing and a block cuts both
 ways. Mail is kept for KEEP_DAYS days; deleting it hides it from the one who deleted it.
@@ -13,6 +13,7 @@ from utils import mail_texts, save_data
 from utils.account_manager import accounts
 from utils.blocks import blocks
 from utils.constants import DreamPalStatus
+from utils.pals import game_pals
 
 KEEP_DAYS = 30
 SENT_PER_DAY = 10
@@ -126,14 +127,19 @@ def may_exchange(me: str, other: str) -> bool:
             and not blocks.between(accounts.get_gscd_owner(me), accounts.get_gscd_owner(other)))
 
 
-def recipients(me: str) -> list[str]:
+def dream_recipients(me: str) -> list[str]:
     """Return the Dream Pals the player can write to now."""
     return [other for other in db.dream_pals(me, DreamPalStatus.PALS) if may_exchange(me, other)]
 
 
+def game_recipients(me: str) -> list[str]:
+    """Return the Game Pals the player can write to now."""
+    return [other for other in game_pals(me) if may_exchange(me, other)]
+
+
 def send(me: str, other: str, template_id: int, words: list[int]) -> None:
-    """Send a mail to a Dream Pal. ValueError or KeyError if that is not allowed."""
-    if other not in recipients(me):
+    """Send a mail to a Dream Pal or Game Pal. ValueError or KeyError if that is not allowed."""
+    if other not in dream_recipients(me) and other not in game_recipients(me):
         raise ValueError("Not someone to write to")
     mail_texts.render(template_id, words)  # raises for unknown ids
     mails.add(me, other, template_id, words)

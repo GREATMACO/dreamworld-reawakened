@@ -3,10 +3,10 @@ import re
 from itertools import chain
 from typing import Literal
 
-from flask import session
+from flask import request, session
 
 from api.pgl_top import last_up_time_text
-from api.routes import Query, endpoint, query_int
+from api.routes import Query, endpoint, query_id, query_int
 from game_sync_server.entralinked.utility.db_manager import db
 from utils import areas, pokemon, save_data, text
 from utils.account_manager import accounts, privacy_level
@@ -332,6 +332,24 @@ def video_delete(query: Query) -> dict:
 
     db.update(gscd, "player_data", remove)
     return {"video_code": _battle_videos(gscd)}
+
+
+@endpoint("pgl.member.profile.friend_block", methods=("POST",))
+def friend_block(query: Query) -> dict:
+    """The "Block" link of the pal lists. Unblocking is on the account page, as a blocked player leaves the lists."""
+    # SameSite=Lax lets other hosts of the same domain through
+    if request.headers.get("Sec-Fetch-Site") not in (None, "same-origin"):
+        raise ValueError("Asked from another site")
+    me = session.get("username")
+    other = db.find_gscd(query_id(query, "friend_member_savedata_id") or 0)
+    owner = accounts.get_gscd_owner(other) if other else None
+    if not me or not owner or owner.casefold() == me.casefold():
+        raise ValueError("No such player to block")
+    if query_int(query, "is_block", 1):
+        blocks.add(me, owner, save_data.now_jst_str())
+    else:
+        blocks.remove(me, owner)
+    return {}
 
 
 @endpoint("pgl.member.profile.friend_friend_list")

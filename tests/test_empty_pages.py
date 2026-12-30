@@ -44,10 +44,9 @@ def test_the_trade_tab_has_the_time_and_no_trades() -> None:
     assert {name: len(value) for name, value in history["last_batchtime"].items()} == {"yyyy": 4, "mm": 2, "dd": 2, "hh": 2, "mi": 2}
 
 
-def test_reports_open_on_the_tab_with_data() -> None:
+def test_the_report_map_draws_nothing_without_single_trades() -> None:
     [sub] = substitutions._file_subs("en")["report.js"]
-    assert sub.old in b"states.type = validate(path[1], ['gts', 'gbu', 'wifi-competitions', 'global-records']);"
-    assert sub.new.startswith(b"validate(path[1], ['global-records'")
+    assert b"if (!data.trade_list.length) { return; }" in sub.new
 
 
 @pytest.mark.parametrize("name", ["battledata.json", "battledata_en.json", "battledata_ko.json"])

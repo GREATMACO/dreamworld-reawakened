@@ -5,9 +5,13 @@ from enum import IntEnum
 from operator import itemgetter
 from typing import Any
 
+from flask import session
+
 from api.routes import Query, endpoint, query_int
 from game_sync_server.entralinked.utility.db_manager import db
 from utils import managers, save_data, text, visits
+from utils.account_manager import accounts
+from utils.blocks import blocks
 from utils.berries import is_berry
 from utils.models import ChestItem, EntralinkItem, ShareSlot
 
@@ -112,16 +116,27 @@ def item_delivery_update(query: Query) -> dict:
     return {}
 
 
+def _without_blocked(slots: list[ShareSlot]) -> list[ShareSlot]:
+    """Leave out who put an item there, if that player and the viewer blocked one another. The item stays."""
+    viewer = session.get("username")
+    for slot in slots:
+        savedata_id = slot.get("old_member_savedata_id")
+        trader = db.find_gscd(savedata_id) if savedata_id is not None else None
+        if trader and blocks.between(viewer, accounts.get_gscd_owner(trader)):
+            slot.update(pgl_name="", nickname="", poke_nickname="")
+    return slots
+
+
 @endpoint("pdw.item.item_trade_list", methods=("POST",))
 def item_trade_list(_query: Query) -> list[ShareSlot]:
     """Return the player's Share Shelf."""
-    return managers.get_shelf().data["share_list"]
+    return _without_blocked(managers.get_shelf().data["share_list"])
 
 
 @endpoint("pdw.item.friend_trade_list")
 def friend_trade_list(query: Query) -> list[ShareSlot]:
     """Return another player's Share Shelf."""
-    return managers.get_shelf(visits.find_player(int(query["other_member_savedata_id"]))).data["share_list"]
+    return _without_blocked(managers.get_shelf(visits.find_player(int(query["other_member_savedata_id"]))).data["share_list"])
 
 
 @endpoint("pdw.item.item_exhibit_update")
@@ -143,7 +158,7 @@ def item_return_update(query: Query) -> list[ShareSlot]:
     """Move an item from the Share Shelf back to the Treasure Chest."""
     shelf = managers.get_shelf()
     managers.get_chest().add_item(shelf.take_back(int(query["material_id"])), 1)
-    return shelf.data["share_list"]
+    return _without_blocked(shelf.data["share_list"])
 
 
 @endpoint("pdw.item.item_trade_update")

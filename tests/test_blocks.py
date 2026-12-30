@@ -181,3 +181,42 @@ def test_a_table_made_by_the_account_page_without_nocase_still_ignores_case(play
     with blocks._conn as conn:
         conn.execute("DROP TABLE blocks")
         conn.execute(blocks.SCHEMA[0])
+
+
+def test_a_blocked_players_name_is_not_on_a_share_shelf(players) -> None:  # noqa: F811
+    ash, gary = players
+    misty = Player("Misty", "TWOPLAY003", 7003)
+    ash.give(CHERI, 1)
+    misty.give(CHERI, 1)
+    gary.give(CHESTO, 1)
+    [slot] = ash.get("pdw.item.item_exhibit_update", item_id=CHERI, x=1, y=1)
+    gary.get("pdw.item.item_trade_update", other_member_id=ash.id, other_material_id=slot["material_id"], item_id=CHESTO)
+    block("Ash", "Gary")
+
+    def names(player: Player, call: str, method: str = "get", **params: object) -> list[tuple[str, str]]:
+        answer = player.post(call, **params) if method == "post" else player.get(call, **params)
+        return [(s["pgl_name"], s["nickname"]) for s in answer]
+
+    assert names(ash, "pdw.item.item_trade_list", "post") == [("", "")]
+    assert names(misty, "pdw.item.friend_trade_list", other_member_savedata_id=ash.id) == [("Gary", "Gary")]  # Misty blocked nobody
+    unblock()
+    assert names(ash, "pdw.item.item_trade_list", "post") == [("Gary", "Gary")]
+
+
+def test_the_block_link_of_the_pal_lists(players) -> None:  # noqa: F811
+    ash, gary = players
+    befriend(ash, gary)
+    call = "pgl.member.profile.friend_block"
+    for target in (ash.id, 999999, "x"):
+        assert ash.refused("post", call, friend_member_savedata_id=target, is_block=1), target
+    elsewhere = ash.client.post("/api/", data={"p": call, "friend_member_savedata_id": gary.id, "is_block": 1},
+                                headers={"Sec-Fetch-Site": "same-site"})
+    assert elsewhere.status_code == 400 and not blocks.between("Ash", "Gary")
+    assert ash.client.get("/api/", query_string={"p": call, "friend_member_savedata_id": gary.id}).status_code >= 400
+    ash.post(call, friend_member_savedata_id=gary.id, is_block=1)
+    ash.post(call, friend_member_savedata_id=gary.id, is_block=1)
+    assert blocks.between("Ash", "Gary") and rows(ash, "pdw_friend_list") == rows(gary, "pdw_friend_list") == []
+    gary.post(call, friend_member_savedata_id=ash.id, is_block=0)  # only the one who blocked can lift it
+    assert blocks.between("Ash", "Gary")
+    ash.post(call, friend_member_savedata_id=gary.id, is_block=0)
+    assert rows(ash, "pdw_friend_list") == [str(gary.id)]

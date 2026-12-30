@@ -1,9 +1,10 @@
 """E-Z Mail: ids only, between Dream Pals only, with privacy, blocks, limits and deleting."""
 import pytest
 
-from tests.test_blocks import apply, befriend, unblock
+from tests.test_blocks import apply, befriend, block, unblock
 from tests.test_two_players import Player, players  # noqa: F401  (players is a fixture)
 from game_sync_server.entralinked.utility.db_manager import db
+from game_sync_server.entralinked.utility.gsid_utility import gscd_to_gsid, gsid_to_gscd
 from utils import mail, mail_texts, save_data
 from utils.account_manager import accounts
 from utils.blocks import blocks
@@ -239,3 +240,24 @@ def test_logged_out_gets_nothing(players) -> None:  # noqa: F811
     client = ash.client.application.test_client()
     for call in ("mail_receive_list", "pdw_friend_list"):
         assert client.get("/api/", query_string={"p": f"pgl.mail.{call}"}).status_code == 400
+
+
+def test_game_pals_write_to_each_other_without_being_dream_pals(players) -> None:  # noqa: F811
+    ash = Player("Brock", gsid_to_gscd(80000001), 7101)  # real Game Sync IDs: a Pal Pad holds their number
+    gary = Player("May", gsid_to_gscd(80000002), 7102)
+
+    def game_tab(player: Player) -> list[tuple[str, str]]:
+        answer = player.get("pgl.mail.friend_list", offset=0, rowcount=7, sort=2, dir=0)
+        return [(pal["pgl_name"], pal["is_ds"]) for pal in answer["list"]]
+
+    db.set_pal_pad(ash.gscd, [gscd_to_gsid(gary.gscd)])
+    assert game_tab(ash) == [] and send_refused(ash, gary.id)  # one side alone is nothing
+    db.set_pal_pad(gary.gscd, [gscd_to_gsid(ash.gscd)])
+    assert game_tab(ash) == [("May", "1")]
+    assert ash.get("pgl.mail.pdw_friend_list", offset=0, rowcount=11)["cnt"] == 0
+    send(ash, gary)
+    assert [(m["is_ds"], m["is_pdw"]) for m in inbox(gary)] == [("1", "0")]
+    block("May", "Brock")
+    assert game_tab(ash) == [] and send_refused(ash, gary.id) and inbox(gary) == []
+    db.set_pal_pad(ash.gscd, [])
+    db.set_pal_pad(gary.gscd, [])

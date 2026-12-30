@@ -12,9 +12,11 @@ from api.routes import Query, endpoint, query_id, query_int
 from game_sync_server.entralinked.utility.db_manager import db
 from utils import mail, save_data, text
 from utils.account_manager import accounts
+from utils.constants import DreamPalStatus
 from utils.mail import mails
 from utils.mail_texts import (GENRES, QUESTION_CATEGORY, QUESTION_CATEGORY_NAME, QUESTION_MAIL_ID, QUESTIONS, TEMPLATES,
                               WORDS, lists_of, render)
+from utils.pals import are_game_pals
 
 _WORD_LIMIT = 8  # more blanks than any mail has
 
@@ -54,11 +56,9 @@ def _recipient(query: Query) -> str:
 
 # ---- lists ----
 
-@endpoint("pgl.mail.pdw_friend_list")
-def pdw_friend_list(query: Query) -> dict:
-    """Return a page of the Dream Pals the player can write to. sort 2 is by name, sort 4 by country."""
-    me = save_data.require_gscd()
-    pals = [_member(pal) for pal in mail.recipients(me)]
+def _pal_page(query: Query, gscds: list[str], game: bool) -> dict:
+    """Return a page of a roster of the send screen. sort 2 is by name, sort 4 by country."""
+    pals = [_member(pal) for pal in gscds]
     by_name = lambda member: _plain(member.get("pgl_name")).casefold()
     pals.sort(key=(lambda m: (m.get("country_id") or 0, by_name(m))) if query_int(query, "sort", 2) == 4 else by_name,
               reverse=query_int(query, "dir", 0) == 1)
@@ -70,8 +70,20 @@ def pdw_friend_list(query: Query) -> dict:
         "avator_id": member.get("avator_id"), "country_id": member.get("country_id"),
         "country_name": text.lookup_str("country", member.get("country_id") or 0),
         "island_id": member.get("island_id", 0), "relation": 1, "last_accessed_at": member.get("last_up_time_strict", ""),
-        "is_pdw": "1", "is_gts": "0", "is_ds": "0",
+        "is_pdw": "0" if game else "1", "is_gts": "0", "is_ds": "1" if game else "0",
     } for member in page]}
+
+
+@endpoint("pgl.mail.pdw_friend_list")
+def pdw_friend_list(query: Query) -> dict:
+    """Return a page of the Dream Pals the player can write to."""
+    return _pal_page(query, mail.dream_recipients(save_data.require_gscd()), game=False)
+
+
+@endpoint("pgl.mail.friend_list")
+def friend_list(query: Query) -> dict:
+    """Return a page of the Game Pals the player can write to."""
+    return _pal_page(query, mail.game_recipients(save_data.require_gscd()), game=True)
 
 
 def _box(query: Query, box: str) -> list[dict]:
@@ -89,7 +101,8 @@ def _box(query: Query, box: str) -> list[dict]:
             "from_member_savedata_id": member["member_savedata_id"] if box == "received" else None,
             "to_member_savedata_id": member["member_savedata_id"] if box == "sent" else None,
             "friend_id": member["member_savedata_id"], "pgl_name": _plain(member.get("pgl_name")),
-            "is_pdw": "1", "is_gts": "0", "is_ds": "0",
+            "is_pdw": "1" if db.dream_pal_status(me, other) == DreamPalStatus.PALS else "0", "is_gts": "0",
+            "is_ds": "1" if are_game_pals(me, other) else "0",
         })
     return answer
 
