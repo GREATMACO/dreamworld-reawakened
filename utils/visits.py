@@ -2,6 +2,7 @@
 from game_sync_server.entralinked.utility.db_manager import db
 from utils import save_data
 from utils.account_manager import accounts
+from utils.blocks import blocks
 from utils.models import Member
 
 FRIEND_WATERINGS_PER_DAY = 20
@@ -18,6 +19,8 @@ def can_see(viewer: str, other: str) -> bool:
     viewer_owner = accounts.get_gscd_owner(viewer)
     if owner == viewer_owner:
         return True
+    if blocks.between(viewer_owner, owner):
+        return False
     viewer_account = accounts.get_account_by_username(viewer_owner)
     # The profile setting decides who can visit, and the stricter of the two players'
     # settings applies to both.
@@ -27,8 +30,12 @@ def can_see(viewer: str, other: str) -> bool:
 def visible_players(gscd: str | None = None) -> list[str]:
     """Return the Game Sync ID of every other player `gscd` can see and visit."""
     center = save_data.require_gscd(gscd)
-    left_out = {center, save_data.get_current_gscd()}
-    return [other for other in db.get_all_gscds() if other not in left_out and can_see(center, other)]
+    viewer = save_data.get_current_gscd()
+    left_out = {center, viewer}
+    # around a friend's island the map is the friend's, but nobody blocked with the visitor may be on it
+    account = accounts.get_gscd_owner(viewer) if viewer else None
+    return [other for other in db.get_all_gscds() if other not in left_out and can_see(center, other)
+            and not blocks.between(account, accounts.get_gscd_owner(other))]
 
 
 def neighbors(gscd: str | None = None) -> list[Member]:

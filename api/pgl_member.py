@@ -10,6 +10,7 @@ from api.routes import Query, endpoint, query_int
 from game_sync_server.entralinked.utility.db_manager import db
 from utils import areas, pokemon, save_data, text
 from utils.account_manager import accounts, privacy_level
+from utils.blocks import blocks
 from utils.constants import DEMO_AVATAR_ID, DreamPalStatus, PlayerStatus
 from utils.language import game_language
 from utils.messages import message
@@ -46,7 +47,8 @@ def _dream_pal_list(status: DreamPalStatus, query: Query, gscd: str | None = Non
     sort 2 orders them by name and dir 1 reverses the order.
     """
     me = save_data.resolve_gscd(gscd)
-    others = [save_data.read_member(other) for other in db.dream_pals(me, status)] if me else []
+    others = [save_data.read_member(other) for other in db.dream_pals(me, status)
+              if not blocks.between(session.get("username"), accounts.get_gscd_owner(other))] if me else []
     if query_int(query, "sort", 1) == 2:
         others.sort(key=lambda member: (member.get("pgl_name") or "").casefold())
     if query_int(query, "dir", 0) == 1:
@@ -228,7 +230,7 @@ def _viewable_player(query: Query) -> tuple[str, str] | None:
     savedata_id = query.get("friend_member_savedata_id", "")
     other = db.find_gscd(int(savedata_id)) if savedata_id.isdigit() else None
     owner = accounts.get_gscd_owner(other) if other else None
-    if not viewer or not other or not owner:
+    if not viewer or not other or not owner or blocks.between(viewer, owner):
         return None
     if owner == viewer:
         return other, owner

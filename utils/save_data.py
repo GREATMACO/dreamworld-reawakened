@@ -211,6 +211,15 @@ def is_play_time_over(gscd: str | None = None) -> bool:
     return last_started_at is not None and time.time() - last_started_at > DREAM_WORLD_TIME_OVER_SECONDS
 
 
+def play_time_left(gscd: str | None = None) -> int | None:
+    """Return the seconds left of the visit's hour of play, or None when no visit is running."""
+    last_started_at = read_member(gscd).get("last_started_at")
+    if last_started_at is None:
+        return None
+    left = int(last_started_at + DREAM_WORLD_PLAY_WINDOW_SECONDS - time.time())
+    return left if left > 0 else None
+
+
 def sleeping_flag(status: PlayerStatus) -> int:
     """Return 1 while the Pokémon is still asleep, and 0 once it's awake or ready to wake."""
     return int(status in (PlayerStatus.PLAY_READY, PlayerStatus.DREAMING))

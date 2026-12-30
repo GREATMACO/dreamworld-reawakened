@@ -677,7 +677,7 @@ _FOOTER_LOGOS = re.compile(rb'<div\b[^>]*\bid="(?:badges|footer-badges-row)"[^>]
 _FOOTER_LINE = re.compile(rb'(<div\b[^>]*\bid="(?:copyright|footer-copy-row)"[^>]*>\s*)(?:<p>.*?</p>|<img[^>]*>(?:</img>)?)', re.DOTALL)
 _FAN_LINE = (
     '<p lang="en" style="font-size: 11px">Unofficial fan project, not affiliated with or endorsed by Nintendo, Creatures, GAME FREAK or '
-    'The Pok\u00e9mon Company. Pok\u00e9mon is their trademark.</p>'
+    'The Pok\u00e9mon Company. Pok\u00e9mon is their trademark. <a href="/options">Display options</a></p>'
 ).encode()
 
 
@@ -850,6 +850,10 @@ _PHONE_PLAY = b"""\
 """
 
 
+# The player's extras from /options. Without a choice the script does nothing.
+_DISPLAY = b'<script src="/dsd-display.js"></script>'
+
+
 def _patch_page(data: bytes) -> bytes:
     """Footer, links and Flash player of an HTML page."""
     data = _USAGE_LINK.sub(b"", _ANALYTICS.sub(b"", data))
@@ -862,7 +866,7 @@ def _patch_page(data: bytes) -> bytes:
         data = data.replace(b"</head>", (_PHONE_HEAD if is_game else _DARK_BARS) + b"</head>", 1)
     data = _FIRST_SWFOBJECT.sub(lambda m: _RUFFLE_LOADER + m.group(), data, count=1)
     head, body_end, tail = _legal_links(_fan_footer(data)).rpartition(b"</body>")
-    return head + _FRAME_LINKS + body_end + tail if body_end else tail
+    return head + _FRAME_LINKS + _DISPLAY + body_end + tail if body_end else tail
 
 
 def apply_substitutions(data: bytes, filename: str) -> bytes:

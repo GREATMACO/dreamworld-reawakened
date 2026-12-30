@@ -25,6 +25,8 @@ from utils import save_data
 from utils.account_manager import accounts
 from utils.assets import find_page, not_found, path_inside, resolve_static, revalidated, serve_file, site_dir
 from utils.auth import REMEMBER_SECONDS, drop_stale_session, log_out
+from utils.blocks import blocks
+from utils.display import DISPLAY_JS, OPTIONS_PAGE
 from utils.language import LANGUAGE_COOKIE, current_language
 from utils.patching import SWF_PATHS, get_patched_swf
 from utils.patching.substitutions import RUFFLE_VERSION
@@ -220,6 +222,18 @@ def ruffle_file(name: str) -> Response:
 # Site files
 # ---------------
 
+@site.get("/options")
+def display_options() -> Response:
+    """Our settings page for the optional extras (utils/display.py)."""
+    return revalidated(Response(OPTIONS_PAGE, content_type="text/html; charset=utf-8"))
+
+
+@site.get("/dsd-display.js")
+def display_script() -> Response:
+    """Applies the player's choice from the settings page."""
+    return revalidated(Response(DISPLAY_JS, content_type="text/javascript; charset=utf-8"))
+
+
 @site.route("/swf/json/battledata.json")
 @site.route("/swf/json/battledata_<lang>.json")
 def battle_ticker(lang: str = "ja") -> Response:
@@ -266,6 +280,7 @@ def catch_all(path: str) -> Response | WerkzeugResponse:
 def create_app() -> Flask:
     """Create the Flask app."""
     load_handlers()
+    blocks.create_table()
 
     app = Flask(__name__)
     app.logger.setLevel(logging.DEBUG if logging.getLogger().isEnabledFor(logging.DEBUG) else logging.INFO)

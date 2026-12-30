@@ -289,6 +289,12 @@ def friend_accept(query: Query) -> dict:
     return _too_many_pals("friend_accept") if joined is None else {}
 
 
+@endpoint("pdw.home.dsd_time")
+def dsd_time(_query: Query) -> dict:
+    """Seconds left of the current visit, for the optional clock (utils/display.py). None outside a visit."""
+    return {"left": save_data.play_time_left()}
+
+
 @endpoint("pdw.home.pdw_end")
 def pdw_end(_query: Query) -> dict:
     """End the Dream World session so the Pokémon can be woken."""

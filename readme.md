@@ -146,6 +146,7 @@ scenes and passwords, once per account and without an end date (`utils/promotion
 `utils/befriend.py`, `patches/campaign.patched.swf`). Pokémon Bistro (minigame 11) starts in Ruffle and has its places on the islands again
 (`patches/game11.patched.swf`, `json_data/dream_islands.json`).
 
+<<<<<<< ours
 Modified 2026-12-29: taking a closed mini game or a left screen apart can no longer stop the Dream World. It ran into clips that were not built yet, and the
 island stayed white after the game (`utils/patching/swf_patches.py`, `patches/pdw_island.patched.swf`, `patches/pdw_home.patched.swf`, `patches/pdw_main.patched.swf`).
 
@@ -159,3 +160,15 @@ Links that led nowhere are gone.
 - E-Z Mail
 - GBU
 - Reports
+=======
+Modified 2026-12-29: taking a closed mini game or a left screen apart can no longer stop the Dream World. It ran into clips that were not built yet, and the
+island stayed white after the game (`utils/patching/swf_patches.py`, `patches/pdw_island.patched.swf`, `patches/pdw_home.patched.swf`, `patches/pdw_main.patched.swf`).
+
+# Things that are not working
+
+- E-Z Mail
+- GBU
+- Reports
+Modified 2026-12-30: optional display extras on `/options` (`utils/display.py`: less movement, contrast, colour help, easier text,
+time left), off by default and stored in the browser only.
+>>>>>>> theirs
