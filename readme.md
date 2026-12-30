@@ -158,8 +158,9 @@ Modified 2026-12-30: players can block each other (`utils/blocks.py`, `utils/vis
 display extras on `/options` (`utils/display.py`: less movement, contrast, colour help, easier text, time left), off by default and
 stored in the browser only.
 
+Also 2026-12-30: Game Pals by friend code (utils/pals.py) and E-Z Mail between Dream Pals (api/pgl_mail.py, utils/mail.py).
+
 # Things that are not working
 
-- E-Z Mail
 - GBU
 - Reports

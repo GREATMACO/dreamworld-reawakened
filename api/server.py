@@ -26,6 +26,7 @@ from utils.account_manager import accounts
 from utils.assets import find_page, not_found, path_inside, resolve_static, revalidated, serve_file, site_dir
 from utils.auth import REMEMBER_SECONDS, drop_stale_session, log_out
 from utils.blocks import blocks
+from utils.mail import mails
 from utils.display import DISPLAY_JS, OPTIONS_PAGE
 from utils.language import LANGUAGE_COOKIE, current_language
 from utils.patching import SWF_PATHS, get_patched_swf
@@ -281,6 +282,7 @@ def create_app() -> Flask:
     """Create the Flask app."""
     load_handlers()
     blocks.create_table()
+    mails.create_table()
 
     app = Flask(__name__)
     app.logger.setLevel(logging.DEBUG if logging.getLogger().isEnabledFor(logging.DEBUG) else logging.INFO)

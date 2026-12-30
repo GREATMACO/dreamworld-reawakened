@@ -16,6 +16,7 @@ from utils.decor import arranged_decor
 from utils.language import current_language, game_language
 from utils.messages import message
 from utils.models import Member, SleepingPokemon
+from utils.pals import are_game_pals
 from utils.special_home import CAFE_ID, MOVIE_ID, cafe_name, movie_name
 
 DAILY_BONUS_POINTS = 50
@@ -128,7 +129,7 @@ def _map_island(member: Member, is_dream_pal: bool) -> dict:
         "member_savedata_id": member.get("member_savedata_id"),
         "island_id":          member.get("island_id"),
         "country_id":         member.get("country_id"),
-        "is_ds":              0,
+        "is_ds":              int(are_game_pals(save_data.get_current_gscd(), db.find_gscd(member.get("member_savedata_id")))),
         "is_gts":             0,
         "is_pdw":             int(is_dream_pal),
     }

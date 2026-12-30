@@ -15,6 +15,7 @@ from utils.constants import DEMO_AVATAR_ID, DreamPalStatus, PlayerStatus
 from utils.language import game_language
 from utils.messages import message
 from utils.models import PRIVACY_LEVELS, Member
+from utils.pals import are_game_pals, game_pals
 
 GSCD_LENGTH = 10
 MAX_LINKED_GSCDS = 4  # one for each of Black, White, Black 2 and White 2
@@ -22,6 +23,7 @@ MAX_BATTLE_VIDEOS = 6  # two rows on My Page
 
 EVERYONE = PRIVACY_LEVELS.index("everyone")
 NOBODY = PRIVACY_LEVELS.index("nobody")
+FRIENDS = PRIVACY_LEVELS.index("friends")
 
 # The avatar picker offers these avator_id values. New accounts could pick ids up to 200.
 AVATAR_IDS = tuple(chain(
@@ -36,9 +38,10 @@ def _field_error(field: str, message_id: str, **values: object) -> dict:
 
 
 @endpoint("pgl.member.profile.friend_list")
-def friend_list(_query: Query) -> dict:
-    """Return the player's Game Pal roster. Game Pals (friend codes in the game) don't reach this server."""
-    return {"list": [], "cnt": 0}
+def friend_list(query: Query) -> dict:
+    """Return a page of the player's Game Pals: both games have the other's friend code on the Pal Pad."""
+    me = save_data.get_current_gscd() if session.get("gscd") else None
+    return _roster(game_pals(me) if me else [], query, is_game_pal=True)
 
 
 def _dream_pal_list(status: DreamPalStatus, query: Query, gscd: str | None = None) -> dict:
@@ -47,8 +50,13 @@ def _dream_pal_list(status: DreamPalStatus, query: Query, gscd: str | None = Non
     sort 2 orders them by name and dir 1 reverses the order.
     """
     me = save_data.resolve_gscd(gscd)
-    others = [save_data.read_member(other) for other in db.dream_pals(me, status)
-              if not blocks.between(session.get("username"), accounts.get_gscd_owner(other))] if me else []
+    return _roster(db.dream_pals(me, status) if me else [], query)
+
+
+def _roster(gscds: list[str], query: Query, is_game_pal: bool = False) -> dict:
+    """Return a page of a pal list, without the players blocked with the viewer."""
+    others = [save_data.read_member(other) for other in gscds
+              if not blocks.between(session.get("username"), accounts.get_gscd_owner(other))]
     if query_int(query, "sort", 1) == 2:
         others.sort(key=lambda member: (member.get("pgl_name") or "").casefold())
     if query_int(query, "dir", 0) == 1:
@@ -61,7 +69,7 @@ def _dream_pal_list(status: DreamPalStatus, query: Query, gscd: str | None = Non
             "pgl_name":           member.get("pgl_name"),
             "member_savedata_id": str(member.get("member_savedata_id")),
             "disable_flag":       str(member.get("disable_flag") or 0),
-            "is_ds":              0,
+            "is_ds":              int(is_game_pal),
             "country_code":       areas.country_code(member.get("country_id")),
         } for member in page],
         "cnt": len(others),
@@ -195,6 +203,7 @@ def _profile(gscd: str, username: str | None) -> dict:
     game_sync = save_data.read_game_sync(gscd)
     account = accounts.get_account_by_username(username)
     country_id = account["country"] if account else None
+    roster = _roster(game_pals(gscd) if _roster_shown(gscd, username) else [], {"sort": "2"}, is_game_pal=True)
 
     return {
         "avator_id":            member["avator_id"],
@@ -209,8 +218,8 @@ def _profile(gscd: str, username: str | None) -> dict:
         "playtime":             f"{game_sync['hours_played']:02}:{game_sync['minutes_played']:02}",
         "disclosure_flag":      privacy_level(account["pgl_privacy"] if account else None),
         "list_disclosure_flag": privacy_level(account["dw_privacy"] if account else None),
-        "friends":              [],
-        "friends_count":        0,
+        "friends":              roster["list"],
+        "friends_count":        roster["cnt"],
         "medals":               save_data.read_medals(gscd),
     }
 
@@ -235,7 +244,18 @@ def _viewable_player(query: Query) -> tuple[str, str] | None:
     if owner == viewer:
         return other, owner
     strictness = max(_page_level(owner), _page_level(viewer, bool(session.get("gscd"))))
-    return (other, owner) if strictness == EVERYONE else None
+    if strictness == EVERYONE or (strictness == FRIENDS and are_game_pals(session.get("gscd"), other)):
+        return other, owner
+    return None
+
+
+def _roster_shown(gscd: str, owner: str | None) -> bool:
+    """Return whether the viewer may see the pal lists of the game `gscd`, by the owner's roster privacy setting."""
+    if owner and owner == session.get("username"):
+        return True
+    account = accounts.get_account_by_username(owner)
+    level = privacy_level(account["dw_privacy"]) if account else NOBODY
+    return level == EVERYONE or (level == FRIENDS and are_game_pals(session.get("gscd"), gscd))
 
 
 def _not_viewable() -> dict:
@@ -315,9 +335,12 @@ def video_delete(query: Query) -> dict:
 
 
 @endpoint("pgl.member.profile.friend_friend_list")
-def friend_friend_list(_query: Query) -> dict:
-    """Return another player's Game Pal roster."""
-    return {"list": [], "cnt": 0}
+def friend_friend_list(query: Query) -> dict:
+    """Return a page of another player's Game Pals."""
+    player = _viewable_player(query)
+    if not player or not _roster_shown(*player):
+        return {"list": [], "cnt": 0}
+    return _roster(game_pals(player[0]), query, is_game_pal=True)
 
 
 @endpoint("pgl.member.profile.friend_pdw_friend_list")
@@ -327,9 +350,7 @@ def friend_pdw_friend_list(query: Query) -> dict:
     if not player:
         return {"list": [], "cnt": 0}
     gscd, owner = player
-    account = accounts.get_account_by_username(owner)
-    shown = owner == session.get("username") or (account is not None and privacy_level(account["dw_privacy"]) == EVERYONE)
-    return _dream_pal_list(DreamPalStatus.PALS, query, gscd) if shown else {"list": [], "cnt": 0}
+    return _dream_pal_list(DreamPalStatus.PALS, query, gscd) if _roster_shown(gscd, owner) else {"list": [], "cnt": 0}
 
 
 @endpoint("pgl.member.profile.my_state")

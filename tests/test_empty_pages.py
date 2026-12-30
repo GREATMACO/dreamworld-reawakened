@@ -22,8 +22,7 @@ def answer(method: str, name: str) -> object:
 
 
 @pytest.mark.parametrize(("method", "name"), [
-    ("GET", "gbu.worldbattle.worldbattle_list"), ("GET", "pgl.mail.mail_receive_list"), ("GET", "pgl.mail.mail_question_list"),
-    ("POST", "pgl.mail.mail_send_list"), ("POST", "pgl.mail.mail_genre_list")])
+    ("GET", "gbu.worldbattle.worldbattle_list")])
 def test_lists_are_empty(method: str, name: str) -> None:
     assert answer(method, name) == []
 
