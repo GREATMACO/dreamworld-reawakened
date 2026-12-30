@@ -14,8 +14,8 @@ from utils import mail, save_data, text
 from utils.account_manager import accounts
 from utils.constants import DreamPalStatus
 from utils.mail import mails
-from utils.mail_texts import (GENRES, QUESTION_CATEGORY, QUESTION_CATEGORY_NAME, QUESTION_MAIL_ID, QUESTIONS, TEMPLATES,
-                              WORDS, lists_of, render)
+from utils.mail_texts import (QUESTION_CATEGORY, QUESTION_MAIL_ID, category_name, genres, lists_of, questions,
+                              render, templates, words)
 from utils.pals import are_game_pals
 
 _WORD_LIMIT = 8  # more blanks than any mail has
@@ -121,7 +121,7 @@ def mail_send_list(query: Query) -> list[dict]:
 
 @endpoint("pgl.mail.mail_genre_list", methods=("POST",))
 def mail_genre_list(_query: Query) -> list[dict]:
-    return [{"mail_genre_id": genre, "mail_type": 1, "mail_genre_name": name} for genre, name in GENRES.items()]
+    return [{"mail_genre_id": genre, "mail_type": 1, "mail_genre_name": name} for genre, name in genres().items()]
 
 
 @endpoint("pgl.mail.mail_template_list")
@@ -130,29 +130,29 @@ def mail_template_list(query: Query) -> list[dict]:
     return [{
         "mail_template_id": template, "mail_genre_id": genre, "title": title, "content": content, "mail_type": 1,
         "substitution": [{"id": blank, "text": "[<a></a>]"} for blank in range(1, len(lists) + 1)],
-    } for template, (of_genre, title, content, lists) in TEMPLATES.items() if of_genre == genre]
+    } for template, (of_genre, title, content, lists) in templates().items() if of_genre == genre]
 
 
 @endpoint("pgl.mail.mail_template_choice_list")
 def mail_template_choice_list(query: Query) -> list[dict]:
-    lists = TEMPLATES[query_id(query, "mail_template_id")][3]
+    lists = templates()[query_id(query, "mail_template_id")][3]
     blank = query_id(query, "mail_choice_no")
     if blank is None or not 1 <= blank <= len(lists):
         raise ValueError("No such blank")
     return [{
         "mail_template_choice_id": word_id, "mail_choice_category_id": word_id, "choice_label": word,
         "category_label": lists[blank - 1], "substitution": f"<a>{word}</a>",
-    } for word_id, word in WORDS[lists[blank - 1]].items()]
+    } for word_id, word in words(lists[blank - 1]).items()]
 
 
 @endpoint("pgl.mail.mail_send_insert", methods=("POST",))
 def mail_send_insert(query: Query) -> dict:
     _require_own_page()
-    words = _ids(query, "choice", "friend_id", "mail_content_id")
+    chosen = _ids(query, "choice", "friend_id", "mail_content_id")
     template = query_id(query, "mail_content_id")
-    if template not in TEMPLATES:
+    if template not in templates():
         raise ValueError("No such mail")
-    mail.send(save_data.require_gscd(), _recipient(query), template, words)
+    mail.send(save_data.require_gscd(), _recipient(query), template, chosen)
     return {}
 
 
@@ -163,11 +163,11 @@ def mail_question_list(query: Query) -> list[dict]:
     """level_id 0: the categories, 1: the questions of category owner_id, 2: the answers to question owner_id."""
     level, owner = query_id(query, "level_id"), query_id(query, "owner_id")
     if level == 0:
-        entries = {QUESTION_CATEGORY: QUESTION_CATEGORY_NAME}
+        entries = {QUESTION_CATEGORY: category_name()}
     elif level == 1 and owner == QUESTION_CATEGORY:
-        entries = {question_id: question for question_id, (question, _) in QUESTIONS.items()}
-    elif level == 2 and owner in QUESTIONS:
-        entries = WORDS[QUESTIONS[owner][1]]
+        entries = {question_id: question for question_id, (question, _) in questions().items()}
+    elif level == 2 and owner in questions():
+        entries = words(questions()[owner][1])
     else:
         raise ValueError("No such question")
     return [{"mail_question_id": entry, "question_body": body, "level": level, "owner_question_id": owner,

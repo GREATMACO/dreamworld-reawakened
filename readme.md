@@ -162,6 +162,8 @@ Also 2026-12-30: Game Pals by friend code (utils/pals.py) and E-Z Mail between D
 
 Also 2026-12-30: the GTS report pages show the server's own anonymous totals (api/pgl_gts.py); fixes to Block, mail and Share Shelf.
 
+Also 2026-12-30: E-Z Mail words and the display options in every site language (utils/mail_texts.py, utils/display.py).
+
 # Things that are not working
 
 - GBU

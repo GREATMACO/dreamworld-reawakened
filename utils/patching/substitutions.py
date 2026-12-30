@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from functools import cache
 
 from config import ACCOUNT_PAGE, SUPPORTED_LANGUAGES
+from utils.display import texts as display_texts
 from utils.language import current_language
 
 
@@ -865,7 +866,10 @@ def _patch_page(data: bytes) -> bytes:
         data = _BODY_TAG.sub(lambda m: m.group() + _TURN_PHONE + _PHONE_PLAY, data, count=1)
         data = data.replace(b"</head>", (_PHONE_HEAD if is_game else _DARK_BARS) + b"</head>", 1)
     data = _FIRST_SWFOBJECT.sub(lambda m: _RUFFLE_LOADER + m.group(), data, count=1)
-    head, body_end, tail = _legal_links(_fan_footer(data)).rpartition(b"</body>")
+    lang = current_language()
+    link = f'<a href="/options" lang="{lang}">{display_texts(lang)["link"]}</a>'.encode()
+    footer = _fan_footer(data).replace(b'<a href="/options">Display options</a>', link)
+    head, body_end, tail = _legal_links(footer).rpartition(b"</body>")
     return head + _FRAME_LINKS + _DISPLAY + body_end + tail if body_end else tail
 
 

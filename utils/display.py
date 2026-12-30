@@ -53,27 +53,84 @@ DISPLAY_JS = """\
     setInterval(function () {
       var left = Math.round((end - Date.now()) / 1000);
       box.style.display = left > 0 ? "block" : "none";
-      if (left > 0) box.textContent = Math.floor(left / 60) + ":" + ("0" + left %% 60).slice(-2) + " left";
+      if (left > 0) box.textContent = "__BEFORE__" + Math.floor(left / 60) + ":" + ("0" + left %% 60).slice(-2) + "__AFTER__";
     }, 1000);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", ready); else ready();
 })();
 """ % {"key": STORAGE_KEY, "deutan": _DEUTAN, "tritan": _TRITAN}
 
-_SWITCHES = (
-    ("motion", "Less movement", "Menus and pages. The game itself keeps moving."),
-    ("contrast", "Stronger contrast", "Pages and game."),
-    ("text", "Easier text", "Wider letters on pages, not inside the game."),
-    ("time", "Time left", "A small clock for your hour in the Dream World."),
-)
+# The words of the page, the footer link and the clock, per site language.
+# Order: link, title, original, extras, then title and hint of each switch, colours, its four choices, saved, not saved, back,
+# needs JavaScript, clock.
+_KEYS = ("link", "title", "original", "extras", "motion", "motion_hint", "contrast", "contrast_hint", "text", "text_hint",
+         "time", "time_hint", "colours", "c_none", "c_redgreen", "c_blueyellow", "c_grey", "saved", "blocked", "back", "noscript",
+         "left")
+_TEXTS = {
+    "en": ("Display options", "How should your Dream World look?", "Original", "With extras",
+           "Less movement", "Menus and pages. The game itself keeps moving.", "Stronger contrast", "Pages and game.",
+           "Easier text", "Wider letters on pages, not inside the game.", "Time left", "A small clock for your hour in the Dream World.",
+           "Colours", "As in the original", "Red and green easier to tell apart", "Blue and yellow easier to tell apart", "Grey",
+           "Saved in this browser only.", "This browser does not allow saving here.", "Back to the Dream World",
+           "This page needs JavaScript.", "{t} left"),
+    "de": ("Anzeige", "Wie soll deine Traumwelt aussehen?", "Original", "Mit Extras",
+           "Weniger Bewegung", "Menüs und Seiten. Das Spiel selbst bewegt sich weiter.", "Mehr Kontrast", "Seiten und Spiel.",
+           "Leichter lesen", "Breitere Schrift auf Seiten, nicht im Spiel.", "Restzeit", "Eine kleine Uhr für deine Stunde in der Traumwelt.",
+           "Farben", "Wie im Original", "Rot und Grün besser unterscheiden", "Blau und Gelb besser unterscheiden", "Grau",
+           "Wird nur in diesem Browser gespeichert.", "Dieser Browser kann hier nichts speichern.", "Zurück zur Traumwelt",
+           "Diese Seite braucht JavaScript.", "noch {t}"),
+    "fr": ("Affichage", "À quoi doit ressembler ton Monde des Rêves ?", "Original", "Avec les extras",
+           "Moins de mouvement", "Menus et pages. Le jeu, lui, continue de bouger.", "Plus de contraste", "Pages et jeu.",
+           "Texte plus lisible", "Lettres plus larges sur les pages, pas dans le jeu.", "Temps restant", "Une petite horloge pour ton heure dans le Monde des Rêves.",
+           "Couleurs", "Comme dans l'original", "Mieux distinguer le rouge et le vert", "Mieux distinguer le bleu et le jaune", "Gris",
+           "Enregistré dans ce navigateur seulement.", "Ce navigateur ne permet pas d'enregistrer ici.", "Retour au Monde des Rêves",
+           "Cette page a besoin de JavaScript.", "encore {t}"),
+    "it": ("Visualizzazione", "Come vuoi il tuo Mondo dei sogni?", "Originale", "Con gli extra",
+           "Meno movimento", "Menu e pagine. Il gioco continua a muoversi.", "Più contrasto", "Pagine e gioco.",
+           "Testo più leggibile", "Lettere più larghe nelle pagine, non nel gioco.", "Tempo rimasto", "Un piccolo orologio per la tua ora nel Mondo dei sogni.",
+           "Colori", "Come nell'originale", "Distinguere meglio rosso e verde", "Distinguere meglio blu e giallo", "Grigio",
+           "Salvato solo in questo browser.", "Questo browser non permette di salvare qui.", "Torna al Mondo dei sogni",
+           "Questa pagina richiede JavaScript.", "ancora {t}"),
+    "es": ("Pantalla", "¿Cómo quieres tu Mundo de los Sueños?", "Original", "Con extras",
+           "Menos movimiento", "Menús y páginas. El juego sigue moviéndose.", "Más contraste", "Páginas y juego.",
+           "Texto más fácil", "Letras más anchas en las páginas, no en el juego.", "Tiempo restante", "Un pequeño reloj para tu hora en el Mundo de los Sueños.",
+           "Colores", "Como en el original", "Distinguir mejor rojo y verde", "Distinguir mejor azul y amarillo", "Gris",
+           "Se guarda solo en este navegador.", "Este navegador no permite guardar aquí.", "Volver al Mundo de los Sueños",
+           "Esta página necesita JavaScript.", "quedan {t}"),
+    "ja": ("表示設定", "ゆめのせかいの見た目をえらぼう", "オリジナル", "べんり機能あり",
+           "うごきを少なく", "メニューとページ。ゲームの中はそのままうごきます。", "コントラストを強く", "ページとゲーム。",
+           "文字を読みやすく", "ページの文字の間をひろげます。ゲームの中は変わりません。", "のこり時間", "ゆめのせかいにいられる1時間の時計です。",
+           "色", "オリジナルのまま", "赤と緑を見分けやすく", "青と黄を見分けやすく", "グレー",
+           "このブラウザーだけに保存されます。", "このブラウザーでは保存できません。", "ゆめのせかいにもどる",
+           "このページには JavaScript が必要です。", "のこり {t}"),
+    "ko": ("화면 설정", "꿈의 세계를 어떻게 볼까요?", "오리지널", "추가 기능 켜기",
+           "움직임 줄이기", "메뉴와 페이지에만 적용돼요. 게임은 그대로 움직여요.", "대비 높이기", "페이지와 게임.",
+           "읽기 쉬운 글자", "페이지 글자를 넓게 보여요. 게임 안은 그대로예요.", "남은 시간", "꿈의 세계에서 보내는 1시간을 알려 주는 작은 시계예요.",
+           "색", "오리지널 그대로", "빨강과 초록을 더 잘 구분", "파랑과 노랑을 더 잘 구분", "회색",
+           "이 브라우저에만 저장돼요.", "이 브라우저에서는 저장할 수 없어요.", "꿈의 세계로 돌아가기",
+           "이 페이지는 JavaScript가 필요해요.", "{t} 남음"),
+}
 
-_ROWS = "".join(
-    f'<label class="row"><input type="checkbox" name="{name}"><span><b>{title}</b><small>{hint}</small></span></label>'
-    for name, title, hint in _SWITCHES)
 
-OPTIONS_PAGE = f"""<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex"><title>Display options | Dream World fan server</title>
+def texts(lang: str) -> dict[str, str]:
+    return dict(zip(_KEYS, _TEXTS.get(lang, _TEXTS["en"]), strict=True))
+
+
+def display_js(lang: str) -> str:
+    """DISPLAY_JS with the clock's words in the visitor's language."""
+    before, after = texts(lang)["left"].split("{t}")
+    return DISPLAY_JS.replace("__BEFORE__", before).replace("__AFTER__", after)
+
+
+def options_page(lang: str) -> str:
+    """The settings page in the visitor's language."""
+    t = texts(lang)
+    rows = "".join(
+        f'<label class="row"><input type="checkbox" name="{name}"><span><b>{t[name]}</b><small>{t[name + "_hint"]}</small></span></label>'
+        for name in ("motion", "contrast", "text", "time"))
+    return f"""<!doctype html>
+<html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><title>{t["link"]} | Dream World fan server</title>
 <script src="/dsd-display.js"></script>
 <style>
 *{{box-sizing:border-box;margin:0;padding:0}}
@@ -91,15 +148,15 @@ select{{display:block;width:100%;min-height:44px;margin-top:6px;font:16px Arial,
 p{{margin-top:12px;font-size:13px;color:#555}}a{{color:#a3360a;font-weight:700}}
 :focus-visible{{outline:3px solid #005fcc;outline-offset:2px}}
 </style></head><body><main>
-<h1>How should your Dream World look?</h1>
-<div class="presets"><button type="button" data-preset="original">Original</button><button type="button" data-preset="extras">With extras</button></div>
-<form>{_ROWS}
-<label class="colour"><b>Colours</b><select name="colour"><option value="">As in the original</option><option value="redgreen">Red and green easier to tell apart</option><option value="blueyellow">Blue and yellow easier to tell apart</option><option value="grey">Grey</option></select></label>
+<h1>{t["title"]}</h1>
+<div class="presets"><button type="button" data-preset="original">{t["original"]}</button><button type="button" data-preset="extras">{t["extras"]}</button></div>
+<form>{rows}
+<label class="colour"><b>{t["colours"]}</b><select name="colour"><option value="">{t["c_none"]}</option><option value="redgreen">{t["c_redgreen"]}</option><option value="blueyellow">{t["c_blueyellow"]}</option><option value="grey">{t["c_grey"]}</option></select></label>
 </form>
-<p role="status" id="state">Saved in this browser only.</p>
-<p><a href="/">Back to the Dream World</a></p>
+<p role="status" id="state">{t["saved"]}</p>
+<p><a href="/">{t["back"]}</a></p>
 </main>
-<noscript><p>This page needs JavaScript.</p></noscript>
+<noscript><p>{t["noscript"]}</p></noscript>
 <script>
 (function () {{
   var form = document.querySelector("form"), key = "{STORAGE_KEY}", names = ["motion", "contrast", "text", "time"];
@@ -115,7 +172,7 @@ p{{margin-top:12px;font-size:13px;color:#555}}a{{color:#a3360a;font-weight:700}}
   }}
   function save(s) {{
     try {{ localStorage.setItem(key, JSON.stringify(s)); }} catch (e) {{
-      document.getElementById("state").textContent = "This browser does not allow saving here.";
+      document.getElementById("state").textContent = "{t["blocked"]}";
       return;
     }}
     location.reload(); // the script in the head applies the new choice

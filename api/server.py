@@ -27,7 +27,7 @@ from utils.assets import find_page, not_found, path_inside, resolve_static, reva
 from utils.auth import REMEMBER_SECONDS, drop_stale_session, log_out
 from utils.blocks import blocks
 from utils.mail import mails
-from utils.display import DISPLAY_JS, OPTIONS_PAGE
+from utils.display import display_js, options_page
 from utils.language import LANGUAGE_COOKIE, current_language
 from utils.patching import SWF_PATHS, get_patched_swf
 from utils.patching.substitutions import RUFFLE_VERSION
@@ -226,13 +226,17 @@ def ruffle_file(name: str) -> Response:
 @site.get("/options")
 def display_options() -> Response:
     """Our settings page for the optional extras (utils/display.py)."""
-    return revalidated(Response(OPTIONS_PAGE, content_type="text/html; charset=utf-8"))
+    response = Response(options_page(current_language()), content_type="text/html; charset=utf-8")
+    response.vary.add("Cookie")
+    return revalidated(response)
 
 
 @site.get("/dsd-display.js")
 def display_script() -> Response:
     """Applies the player's choice from the settings page."""
-    return revalidated(Response(DISPLAY_JS, content_type="text/javascript; charset=utf-8"))
+    response = Response(display_js(current_language()), content_type="text/javascript; charset=utf-8")
+    response.vary.add("Cookie")
+    return revalidated(response)
 
 
 @site.route("/swf/json/battledata.json")
