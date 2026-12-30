@@ -32,3 +32,13 @@ def test_bad_input_is_answered_400(players, method: str, name: str, params: dict
 def test_a_body_that_is_no_form_is_answered_400(body: str) -> None:
     answer = app.test_client().post("/api/?p=hb", data=body, content_type="application/x-www-form-urlencoded")
     assert answer.status_code == 400
+
+
+def test_an_expected_refusal_leaves_no_traceback(monkeypatch) -> None:
+    warnings = []
+    monkeypatch.setattr(app.logger, "warning", lambda *args, **kwargs: warnings.append(args))
+    client = app.test_client()
+    for response in (client.get("/api/", query_string={"p": "pgl.mail.friend_list"}),
+                     client.post("/api/?p=pgl.member.profile.friend_block", data={"friend_member_savedata_id": "1"})):
+        assert response.status_code == 400
+    assert not warnings

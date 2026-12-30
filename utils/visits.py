@@ -62,7 +62,7 @@ def find_player(member_savedata_id: int, gscd: str | None = None) -> str:
     me = save_data.require_gscd(gscd)
     other = db.find_gscd(member_savedata_id)
     if other is None or (other != me and not can_see(me, other)):
-        raise ValueError(f"No visible player with member_savedata_id {member_savedata_id}")
+        raise save_data.Refused(f"No visible player with member_savedata_id {member_savedata_id}")
     return other
 
 

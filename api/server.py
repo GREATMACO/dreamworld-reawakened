@@ -147,6 +147,9 @@ def _bad_input_is_400(route: Callable[[], Response]) -> Callable[[], Response]:
     def checked() -> Response:
         try:
             return route()
+        except save_data.Refused as refusal:
+            current_app.logger.info("Refused %s request: %s", request.method, refusal)
+            return Response(status=400)
         except _BAD_INPUT:
             current_app.logger.warning("Bad %s request", request.method, exc_info=True)
             return Response(status=400)  # no body: "{}" is what a call that worked answers

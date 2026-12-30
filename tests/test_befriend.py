@@ -367,8 +367,16 @@ def test_list_is_capped() -> None:
 
 
 def test_a_second_tab_does_not_take_the_reward_from_the_first() -> None:
-    player = Player()
-    first, second = player.offered()[0], player.offered()[0]
+    # visits are random: the same object in both would rightly pay once per visit, so take two visits that do not share one
+    for _ in range(50):
+        player = Player()
+        visit_1, visit_2 = player.offered(), player.offered()
+        first, second = visit_1[0], visit_2[0]
+        if (first["object_pokemon_id"] not in {o["object_pokemon_id"] for o in visit_2}
+                and second["object_pokemon_id"] not in {o["object_pokemon_id"] for o in visit_1}):
+            break
+    else:
+        raise AssertionError("no two visits without a shared object")
     assert player.clear(first)["pokemon"]["pokemon_no"] == first["pokemon"]["pokemon_no"]
     assert player.clear(second)["pokemon"]["pokemon_no"] == second["pokemon"]["pokemon_no"]
     assert len(player.candidates()) == 2

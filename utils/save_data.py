@@ -31,6 +31,10 @@ DREAM_WORLD_PLAY_WINDOW_SECONDS    = 1 * SECONDS_PER_HOUR  # re-entering is allo
 DREAM_WORLD_TIME_OVER_SECONDS      = DREAM_WORLD_PLAY_WINDOW_SECONDS + 5 * SECONDS_PER_MINUTE + 30
 
 
+class Refused(ValueError):
+    """A call that is turned down as expected (no game linked, a player who cannot be reached): answered 400, no traceback."""
+
+
 def now_jst_str() -> str:
     """Return the current server time formatted like the JST-family member fields.
 
@@ -67,7 +71,7 @@ def require_gscd(gscd: str | None = None) -> str:
     """Like resolve_gscd, but raises ValueError when there's no Game Sync ID at all."""
     gscd = resolve_gscd(gscd)
     if not gscd:
-        raise ValueError("No active Game Sync ID - the player must be logged in and synced.")
+        raise Refused("No active Game Sync ID - the player must be logged in and synced.")
     return gscd
 
 

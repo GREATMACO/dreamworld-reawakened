@@ -344,7 +344,7 @@ def friend_block(query: Query) -> dict:
     other = db.find_gscd(query_id(query, "friend_member_savedata_id") or 0)
     owner = accounts.get_gscd_owner(other) if other else None
     if not me or not owner or owner.casefold() == me.casefold():
-        raise ValueError("No such player to block")
+        raise save_data.Refused("No such player to block")
     if query_int(query, "is_block", 1):
         blocks.add(me, owner, save_data.now_jst_str())
     else:
