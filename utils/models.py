@@ -138,6 +138,8 @@ class PlayerData(TypedDict, total=False):
     friend_board: list[BoardEntry]
     promotions: dict[str, str]  # promotion id -> day it was taken part in (utils/promotions.py)
     movie_wins: list[int]  # Reshiram and/or Zekrom, tucked in when Victini's game was won
+    pal_bonus: list[int]  # member_savedata_id of the Dream Pals whose bonus was given
+    wish_points_dream: int  # sleep_pokemon_count of the dream whose Entree Forest points were given
     battle_videos: list[str]  # favorite Battle Video numbers of My Page, "12-34567-89012"
 
 

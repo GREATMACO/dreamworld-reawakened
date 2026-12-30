@@ -7,6 +7,9 @@ from utils.constants import WATERINGCAN_ID
 from utils.decor import get_decor, owned_wateringcans
 from utils.models import CropData
 
+HARVEST_POINTS = 10
+FRIEND_WATERING_POINTS = 10
+
 
 @endpoint("pdw.croft.my_croft_list")
 def my_croft_list(_query: Query) -> CropData:
@@ -46,6 +49,7 @@ def harvest(query: Query) -> dict:
     crops.process_berry_growth()
     harvest_result = crops.harvest(int(query["my_croft_id"]))
     managers.get_chest().add_item(harvest_result["pokeitem_id"], harvest_result["count"])
+    save_data.award_points(HARVEST_POINTS)
     return harvest_result
 
 
@@ -91,5 +95,6 @@ def friend_water(query: Query) -> dict:
     crops = managers.get_crops(friend)
     crops.water_plot(int(query["my_croft_id"]))
     left = visits.use_friend_watering()
+    save_data.award_points(FRIEND_WATERING_POINTS)
     db.mark_footprint(friend, save_data.require_gscd(), "watered", save_data.now_jst_str())
     return {**crops.data, "remains_watering": left}

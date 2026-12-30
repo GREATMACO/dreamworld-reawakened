@@ -566,7 +566,7 @@
      "sex_id": 0,
      "action_type": 0,
      "special_moves": [
-      null,
+      235,
       270,
       331
      ]
@@ -579,7 +579,7 @@
      "sex_id": 1,
      "action_type": 1,
      "special_moves": [
-      null,
+      235,
       270,
       331
      ]
@@ -1033,7 +1033,7 @@
      "sex_id": 0,
      "action_type": 5,
      "special_moves": [
-      null,
+      64,
       119,
       366
      ]
@@ -1046,7 +1046,7 @@
      "sex_id": 1,
      "action_type": 6,
      "special_moves": [
-      null,
+      64,
       119,
       366
      ]
@@ -5472,7 +5472,7 @@
      "sex_id": 9,
      "action_type": 1,
      "special_moves": [
-      84,
+      319,
       278,
       356
      ]
@@ -5498,7 +5498,7 @@
      "sex_id": 1,
      "action_type": 2,
      "special_moves": [
-      40,
+      44,
       97,
       401
      ]
@@ -8134,7 +8134,7 @@
      "sex_id": 0,
      "action_type": 1,
      "special_moves": [
-      270,
+      28,
       204,
       129
      ]
@@ -8147,7 +8147,7 @@
      "sex_id": 1,
      "action_type": 1,
      "special_moves": [
-      270,
+      28,
       204,
       129
      ]
@@ -9234,7 +9234,7 @@
    "area": 103,
    "object_category": 10,
    "minigame_id": 2,
-   "min_points": 7500,
+   "min_points": 5000,
    "contents": [
     {
      "object_pokemon_id": 6588,
@@ -9294,7 +9294,7 @@
    "area": 103,
    "object_category": 10,
    "minigame_id": 1,
-   "min_points": 7500,
+   "min_points": 5000,
    "contents": [
     {
      "object_pokemon_id": 6602,
@@ -9354,7 +9354,7 @@
    "area": 103,
    "object_category": 11,
    "minigame_id": 9,
-   "min_points": 7500,
+   "min_points": 5000,
    "contents": [
     {
      "object_pokemon_id": 7684,
@@ -9414,7 +9414,7 @@
    "area": 103,
    "object_category": 0,
    "minigame_id": 11,
-   "min_points": 7500,
+   "min_points": 5000,
    "contents": [
     {
      "object_pokemon_id": 7691,
@@ -9542,7 +9542,7 @@
    "area": 103,
    "object_category": 40,
    "minigame_id": 9,
-   "min_points": 7500,
+   "min_points": 5000,
    "contents": [
     {
      "object_pokemon_id": 7701,
@@ -9958,7 +9958,7 @@
    "area": 103,
    "object_category": 12,
    "minigame_id": 0,
-   "min_points": 7500,
+   "min_points": 5000,
    "contents": [
     {
      "object_pokemon_id": 6684,
@@ -9986,7 +9986,7 @@
    "area": 103,
    "object_category": 2,
    "minigame_id": 0,
-   "min_points": 7500,
+   "min_points": 5000,
    "contents": [
     {
      "object_pokemon_id": 6688,
@@ -10014,7 +10014,7 @@
    "area": 103,
    "object_category": 12,
    "minigame_id": 0,
-   "min_points": 7500,
+   "min_points": 5000,
    "contents": [
     {
      "object_pokemon_id": 6692,
@@ -10047,7 +10047,7 @@
    "area": 103,
    "object_category": 2,
    "minigame_id": 0,
-   "min_points": 7500,
+   "min_points": 5000,
    "contents": [
     {
      "object_pokemon_id": 6697,
@@ -10749,7 +10749,7 @@
    "area": 104,
    "object_category": 0,
    "minigame_id": 4,
-   "min_points": 7500,
+   "min_points": 5000,
    "contents": [
     {
      "object_pokemon_id": 6845,
@@ -10843,7 +10843,7 @@
    "area": 104,
    "object_category": 0,
    "minigame_id": 9,
-   "min_points": 7500,
+   "min_points": 5000,
    "contents": [
     {
      "object_pokemon_id": 6862,
@@ -10903,7 +10903,7 @@
    "area": 104,
    "object_category": 0,
    "minigame_id": 1,
-   "min_points": 7500,
+   "min_points": 5000,
    "contents": [
     {
      "object_pokemon_id": 7774,
@@ -11166,7 +11166,7 @@
    "area": 104,
    "object_category": 2,
    "minigame_id": 0,
-   "min_points": 7500,
+   "min_points": 5000,
    "contents": [
     {
      "object_pokemon_id": 7603,
@@ -11199,7 +11199,7 @@
    "area": 104,
    "object_category": 2,
    "minigame_id": 0,
-   "min_points": 7500,
+   "min_points": 5000,
    "contents": [
     {
      "object_pokemon_id": 7608,
@@ -11227,7 +11227,7 @@
    "area": 104,
    "object_category": 2,
    "minigame_id": 0,
-   "min_points": 7500,
+   "min_points": 5000,
    "contents": [
     {
      "object_pokemon_id": 7612,
@@ -11255,7 +11255,7 @@
    "area": 104,
    "object_category": 2,
    "minigame_id": 0,
-   "min_points": 7500,
+   "min_points": 5000,
    "contents": [
     {
      "object_pokemon_id": 7616,
@@ -11776,7 +11776,7 @@
    "area": 105,
    "object_category": 1,
    "minigame_id": 12,
-   "min_points": 7500,
+   "min_points": 5000,
    "contents": [
     {
      "object_pokemon_id": 6928,
@@ -12048,7 +12048,7 @@
    "area": 105,
    "object_category": 2,
    "minigame_id": 0,
-   "min_points": 7500,
+   "min_points": 5000,
    "contents": [
     {
      "object_pokemon_id": 6967,
@@ -12076,7 +12076,7 @@
    "area": 105,
    "object_category": 2,
    "minigame_id": 0,
-   "min_points": 7500,
+   "min_points": 5000,
    "contents": [
     {
      "object_pokemon_id": 6971,
@@ -12634,7 +12634,7 @@
    "area": 107,
    "object_category": 0,
    "minigame_id": 7,
-   "min_points": 7500,
+   "min_points": 5000,
    "contents": [
     {
      "object_pokemon_id": 7149,
@@ -12681,7 +12681,7 @@
    "area": 107,
    "object_category": 0,
    "minigame_id": 1,
-   "min_points": 7500,
+   "min_points": 5000,
    "contents": [
     {
      "object_pokemon_id": 7837,
@@ -12994,7 +12994,7 @@
    "area": 107,
    "object_category": 2,
    "minigame_id": 0,
-   "min_points": 7500,
+   "min_points": 5000,
    "contents": [
     {
      "object_pokemon_id": 7204,
@@ -13027,7 +13027,7 @@
    "area": 107,
    "object_category": 2,
    "minigame_id": 0,
-   "min_points": 7500,
+   "min_points": 5000,
    "contents": [
     {
      "object_pokemon_id": 7209,
@@ -13458,7 +13458,7 @@
    "area": 106,
    "object_category": 0,
    "minigame_id": 1,
-   "min_points": 7500,
+   "min_points": 5000,
    "contents": [
     {
      "object_pokemon_id": 7016,
@@ -13586,7 +13586,7 @@
    "area": 106,
    "object_category": 0,
    "minigame_id": 8,
-   "min_points": 7500,
+   "min_points": 5000,
    "contents": [
     {
      "object_pokemon_id": 7856,
@@ -13861,7 +13861,7 @@
    "area": 106,
    "object_category": 2,
    "minigame_id": 0,
-   "min_points": 7500,
+   "min_points": 5000,
    "contents": [
     {
      "object_pokemon_id": 7555,
@@ -13899,7 +13899,7 @@
    "area": 106,
    "object_category": 2,
    "minigame_id": 0,
-   "min_points": 7500,
+   "min_points": 5000,
    "contents": [
     {
      "object_pokemon_id": 7561,
@@ -13937,7 +13937,7 @@
    "area": 106,
    "object_category": 2,
    "minigame_id": 0,
-   "min_points": 7500,
+   "min_points": 5000,
    "contents": [
     {
      "object_pokemon_id": 7567,
@@ -14799,7 +14799,7 @@
    "area": 108,
    "object_category": 2,
    "minigame_id": 0,
-   "min_points": 7500,
+   "min_points": 5000,
    "contents": [
     {
      "object_pokemon_id": 7386,
@@ -14837,7 +14837,7 @@
    "area": 108,
    "object_category": 2,
    "minigame_id": 0,
-   "min_points": 7500,
+   "min_points": 5000,
    "contents": [
     {
      "object_pokemon_id": 7380,
@@ -15630,7 +15630,7 @@
      "sex_id": 0,
      "action_type": 1,
      "special_moves": [
-      270,
+      28,
       204,
       129
      ]
@@ -15643,7 +15643,7 @@
      "sex_id": 1,
      "action_type": 1,
      "special_moves": [
-      270,
+      28,
       204,
       129
      ]
@@ -15919,7 +15919,7 @@
    "area": 109,
    "object_category": 2,
    "minigame_id": 0,
-   "min_points": 7500,
+   "min_points": 5000,
    "contents": [
     {
      "object_pokemon_id": 8646,
@@ -15957,7 +15957,7 @@
    "area": 109,
    "object_category": 2,
    "minigame_id": 0,
-   "min_points": 7500,
+   "min_points": 5000,
    "contents": [
     {
      "object_pokemon_id": 8652,
@@ -15995,7 +15995,7 @@
    "area": 109,
    "object_category": 2,
    "minigame_id": 0,
-   "min_points": 7500,
+   "min_points": 5000,
    "contents": [
     {
      "object_pokemon_id": 8658,
@@ -16033,7 +16033,7 @@
    "area": 109,
    "object_category": 2,
    "minigame_id": 0,
-   "min_points": 7500,
+   "min_points": 5000,
    "contents": [
     {
      "object_pokemon_id": 8664,

@@ -96,5 +96,13 @@ def test_every_patched_class_is_in_its_swf() -> None:
 
 def test_sign_up_on_the_promotions_page_stays_here() -> None:
     assert b"_brank" in swf_body("campaign.swf")  # still there for the promotions' own links
-    [patch] = INSERTIONS["campaign.swf"]
+    [patch] = [insertion for insertion in INSERTIONS["campaign.swf"] if "_brank" in insertion.old]
     assert patch.replacement == 'PokemonBridge.href("/","_self");'
+
+
+def test_promotion_texts_in_japanese_and_korean_go_through_the_font_manager() -> None:
+    """Their text fields hold Latin letters only: the list showed every title as "()"."""
+    fields = [insertion for insertion in INSERTIONS["campaign.swf"] if "FontManager.setText" in insertion.replacement]
+    assert len(fields) == 4
+    assert all('"ja"' in insertion.replacement and '"ko"' in insertion.replacement and insertion.old in insertion.replacement
+               for insertion in fields)

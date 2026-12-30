@@ -22,6 +22,7 @@ MAX_SELECTED = 10  # the Entree Forest takes 10 per wake up
 MAX_SENT = 100  # history of sent ones, oldest are dropped
 _GENDERLESS_SEX_ID = 9  # sex_id in dream_islands.json
 _GENDERLESS_WIRE = 2  # gender byte of an Entree Forest encounter
+WISH_POINTS = 50
 
 
 def _dream(player_data: PlayerData) -> int:
@@ -177,7 +178,22 @@ def wish(get_pokemon_id: int, berry_id: int) -> bool:
         _update(gscd, release)
         return False
     _queue_selected(gscd, _update(gscd, select_new))
+    _award_wish_points(gscd)
     return True
+
+
+def _award_wish_points(gscd: str) -> None:
+    """Sending a Pokémon to the Entree Forest gives points, once per dream."""
+    first = False
+
+    def mark(player_data: PlayerData) -> None:
+        nonlocal first
+        first = player_data.get("wish_points_dream") != _dream(player_data)
+        player_data["wish_points_dream"] = _dream(player_data)
+
+    _update(gscd, mark)
+    if first:
+        save_data.award_points(WISH_POINTS, gscd)
 
 
 def is_board_full() -> bool:

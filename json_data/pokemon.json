@@ -157,7 +157,7 @@
     "filename": "bdihicbb",
     "speabi1": 51,
     "speabi2": 77,
-    "speabi3": 51,
+    "speabi3": 145,
     "special_moves": [16, 211, 290],
     "level": 10,
     "gender_ratio": [0, 1]
@@ -168,7 +168,7 @@
     "filename": "bdibcghf",
     "speabi1": 51,
     "speabi2": 77,
-    "speabi3": 51,
+    "speabi3": 145,
     "level": 18,
     "gender_ratio": [0, 1]
   },
@@ -178,7 +178,7 @@
     "filename": "bdhehbdj",
     "speabi1": 51,
     "speabi2": 77,
-    "speabi3": 51,
+    "speabi3": 145,
     "level": 36,
     "gender_ratio": [0, 1]
   },
@@ -292,7 +292,7 @@
     "filename": "befjjbah",
     "speabi1": 38,
     "speabi2": 79,
-    "speabi3": 38,
+    "speabi3": 55,
     "special_moves": [10, 389, 162],
     "level": 10,
     "gender_ratio": [1]
@@ -303,7 +303,7 @@
     "filename": "befddfhb",
     "speabi1": 38,
     "speabi2": 79,
-    "speabi3": 38,
+    "speabi3": 55,
     "level": 16,
     "gender_ratio": [1]
   },
@@ -313,7 +313,7 @@
     "filename": "beegiadf",
     "speabi1": 38,
     "speabi2": 79,
-    "speabi3": 38,
+    "speabi3": 125,
     "level": 16,
     "gender_ratio": [1]
   },
@@ -323,7 +323,7 @@
     "filename": "bejcghih",
     "speabi1": 38,
     "speabi2": 79,
-    "speabi3": 38,
+    "speabi3": 55,
     "special_moves": [64, 68, 162],
     "level": 10,
     "gender_ratio": [0]
@@ -334,7 +334,7 @@
     "filename": "beigbcfb",
     "speabi1": 38,
     "speabi2": 79,
-    "speabi3": 38,
+    "speabi3": 55,
     "level": 16,
     "gender_ratio": [0]
   },
@@ -344,7 +344,7 @@
     "filename": "behjfhbf",
     "speabi1": 38,
     "speabi2": 79,
-    "speabi3": 38,
+    "speabi3": 125,
     "level": 16,
     "gender_ratio": [0]
   },
@@ -354,7 +354,7 @@
     "filename": "behdabhj",
     "speabi1": 56,
     "speabi2": 98,
-    "speabi3": 56,
+    "speabi3": 132,
     "level": 10,
     "gender_ratio": [0, 1, 1, 1]
   },
@@ -364,7 +364,7 @@
     "filename": "bfbiijdb",
     "speabi1": 56,
     "speabi2": 98,
-    "speabi3": 56,
+    "speabi3": 109,
     "level": 10,
     "gender_ratio": [0, 1, 1, 1]
   },
@@ -395,7 +395,7 @@
     "filename": "bejjcdcd",
     "speabi1": 56,
     "speabi2": null,
-    "speabi3": 56,
+    "speabi3": 132,
     "level": 10,
     "gender_ratio": [0, 1, 1, 1]
   },
@@ -405,7 +405,7 @@
     "filename": "bfefbahf",
     "speabi1": 56,
     "speabi2": null,
-    "speabi3": 56,
+    "speabi3": 119,
     "level": 10,
     "gender_ratio": [0, 1, 1, 1]
   },
@@ -467,7 +467,7 @@
     "filename": "bfficbeh",
     "speabi1": 27,
     "speabi2": 87,
-    "speabi3": 27,
+    "speabi3": 6,
     "special_moves": [78, 440, 235],
     "level": 10,
     "gender_ratio": [0, 1]
@@ -478,7 +478,7 @@
     "filename": "bffbggbb",
     "speabi1": 27,
     "speabi2": 87,
-    "speabi3": 27,
+    "speabi3": 6,
     "level": 24,
     "gender_ratio": [0, 1]
   },
@@ -488,7 +488,7 @@
     "filename": "bfjhfdgd",
     "speabi1": 14,
     "speabi2": 110,
-    "speabi3": 14,
+    "speabi3": 50,
     "special_moves": [50, 226, 285],
     "level": 10,
     "gender_ratio": [0, 1]
@@ -499,7 +499,7 @@
     "filename": "bfjajich",
     "speabi1": 19,
     "speabi2": 110,
-    "speabi3": 19,
+    "speabi3": 147,
     "level": 31,
     "gender_ratio": [0, 1]
   },
@@ -530,7 +530,7 @@
     "filename": "bgcdhfah",
     "speabi1": 53,
     "speabi2": 101,
-    "speabi3": 53,
+    "speabi3": 127,
     "special_moves": [10, 95, 290],
     "level": 10,
     "gender_ratio": [0, 1]
@@ -541,7 +541,7 @@
     "filename": "bgbhbjhb",
     "speabi1": 7,
     "speabi2": 101,
-    "speabi3": 7,
+    "speabi3": 127,
     "level": 28,
     "gender_ratio": [0, 1]
   },
@@ -572,7 +572,7 @@
     "filename": "bgejjgfb",
     "speabi1": 72,
     "speabi2": 83,
-    "speabi3": 72,
+    "speabi3": 128,
     "special_moves": [67, 179, 9],
     "level": 10,
     "gender_ratio": [0, 1]
@@ -583,7 +583,7 @@
     "filename": "bgedebbf",
     "speabi1": 72,
     "speabi2": 83,
-    "speabi3": 72,
+    "speabi3": 128,
     "level": 28,
     "gender_ratio": [0, 1]
   },
@@ -702,7 +702,7 @@
     "filename": "ifaecfj",
     "speabi1": 62,
     "speabi2": 99,
-    "speabi3": 62,
+    "speabi3": 80,
     "special_moves": [67, 418, 270],
     "level": 10,
     "gender_ratio": [
@@ -718,7 +718,7 @@
     "filename": "iedihcd",
     "speabi1": 62,
     "speabi2": 99,
-    "speabi3": 62,
+    "speabi3": 80,
     "level": 28,
     "gender_ratio": [
       0,
@@ -733,7 +733,7 @@
     "filename": "iijhehf",
     "speabi1": 62,
     "speabi2": 99,
-    "speabi3": 62,
+    "speabi3": 80,
     "level": 28,
     "gender_ratio": [
       0,
@@ -926,7 +926,7 @@
     "filename": "jibejhj",
     "speabi1": 47,
     "speabi2": 93,
-    "speabi3": 47,
+    "speabi3": 115,
     "special_moves": [29, 333, 214],
     "level": 10,
     "gender_ratio": [0, 1]
@@ -937,7 +937,7 @@
     "filename": "jhejeed",
     "speabi1": 47,
     "speabi2": 93,
-    "speabi3": 47,
+    "speabi3": 115,
     "level": 34,
     "gender_ratio": [0, 1]
   },
@@ -968,7 +968,7 @@
     "filename": "baahhbcd",
     "speabi1": 75,
     "speabi2": 92,
-    "speabi3": 75,
+    "speabi3": 142,
     "special_moves": [110, 112, 196],
     "level": 10,
     "gender_ratio": [0, 1]
@@ -979,7 +979,7 @@
     "filename": "baabbfih",
     "speabi1": 75,
     "speabi2": 92,
-    "speabi3": 75,
+    "speabi3": 142,
     "level": 10,
     "gender_ratio": [0, 1]
   },
@@ -1031,7 +1031,7 @@
     "filename": "bahdceid",
     "speabi1": 15,
     "speabi2": 108,
-    "speabi3": 15,
+    "speabi3": 39,
     "special_moves": [95, 427, 409],
     "level": 10,
     "gender_ratio": [0, 1]
@@ -1042,7 +1042,7 @@
     "filename": "bagggjeh",
     "speabi1": 15,
     "speabi2": 108,
-    "speabi3": 15,
+    "speabi3": 39,
     "level": 26,
     "gender_ratio": [0, 1]
   },
@@ -1136,7 +1136,7 @@
     "filename": "bbbcfgjj",
     "speabi1": 7,
     "speabi2": 120,
-    "speabi3": 7,
+    "speabi3": 84,
     "level": 20,
     "gender_ratio": [0]
   },
@@ -1146,7 +1146,7 @@
     "filename": "bbagabgd",
     "speabi1": 51,
     "speabi2": 89,
-    "speabi3": 51,
+    "speabi3": 39,
     "level": 20,
     "gender_ratio": [0]
   },
@@ -1221,7 +1221,7 @@
     "filename": "bbgejjih",
     "speabi1": 34,
     "speabi2": 102,
-    "speabi3": 34,
+    "speabi3": 144,
     "special_moves": [79, 73, 402],
     "level": 10,
     "gender_ratio": [0, 1]
@@ -1232,7 +1232,7 @@
     "filename": "bbfieefb",
     "speabi1": 48,
     "speabi2": 113,
-    "speabi3": 48,
+    "speabi3": 39,
     "special_moves": [252, 68, 409],
     "level": 10,
     "gender_ratio": [1]
@@ -1243,7 +1243,7 @@
     "filename": "bcaedcad",
     "speabi1": 33,
     "speabi2": 97,
-    "speabi3": 33,
+    "speabi3": 6,
     "special_moves": [145, 190, 362],
     "level": 10,
     "gender_ratio": [0, 1]
@@ -1254,7 +1254,7 @@
     "filename": "bbjhhggh",
     "speabi1": 38,
     "speabi2": 97,
-    "speabi3": 38,
+    "speabi3": 6,
     "level": 32,
     "gender_ratio": [0, 1]
   },
@@ -1308,7 +1308,7 @@
     "filename": "bcbhechf",
     "speabi1": 43,
     "speabi2": 111,
-    "speabi3": 43,
+    "speabi3": 101,
     "special_moves": [112, 298, 285],
     "level": 10,
     "gender_ratio": [0, 1]
@@ -1319,7 +1319,7 @@
     "filename": "bcbaihdj",
     "speabi1": 68,
     "speabi2": 101,
-    "speabi3": 68,
+    "speabi3": 80,
     "special_moves": [98, 226, 366],
     "level": 10,
     "gender_ratio": [0, 1]
@@ -1330,7 +1330,7 @@
     "filename": "bcfghejb",
     "speabi1": 12,
     "speabi2": 108,
-    "speabi3": 12,
+    "speabi3": 87,
     "special_moves": [93, 355, 314],
     "level": 30,
     "gender_ratio": [1]
@@ -1373,7 +1373,7 @@
     "filename": "bcdhaiid",
     "speabi1": 52,
     "speabi2": 104,
-    "speabi3": 52,
+    "speabi3": 153,
     "special_moves": [11, 370, 382],
     "level": 10,
     "gender_ratio": [0, 1]
@@ -1384,7 +1384,7 @@
     "filename": "eeebach",
     "speabi1": 22,
     "speabi2": 83,
-    "speabi3": 22,
+    "speabi3": 125,
     "special_moves": [99, 231, 431],
     "level": 10,
     "gender_ratio": [0]
@@ -1438,7 +1438,7 @@
     "filename": "egdhgdf",
     "speabi1": 50,
     "speabi2": 91,
-    "speabi3": 50,
+    "speabi3": 107,
     "special_moves": [270, 204, 129],
     "level": 10,
     "gender_ratio": [0, 0, 0, 0, 0, 0, 0, 1]
@@ -1479,7 +1479,7 @@
     "filename": "eijjhhj",
     "speabi1": 36,
     "speabi2": 88,
-    "speabi3": 36,
+    "speabi3": 148,
     "special_moves": [46, 257, 399],
     "level": 10,
     "gender_ratio": [2]
@@ -1870,7 +1870,7 @@
     "filename": "hcfjahf",
     "speabi1": 56,
     "speabi2": 98,
-    "speabi3": 56,
+    "speabi3": 132,
     "special_moves": [227, 312, 214],
     "level": 10,
     "gender_ratio": [0, 1, 1, 1]
@@ -1881,7 +1881,7 @@
     "filename": "hbjdfdj",
     "speabi1": 56,
     "speabi2": null,
-    "speabi3": 56,
+    "speabi3": 132,
     "special_moves": [47, 313, 270],
     "level": 10,
     "gender_ratio": [0, 1, 1, 1]
@@ -2020,7 +2020,7 @@
     "filename": "hjbeedf",
     "speabi1": 34,
     "speabi2": 102,
-    "speabi3": 34,
+    "speabi3": 151,
     "special_moves": [235, 227, 340],
     "level": 10,
     "gender_ratio": [0, 1]
@@ -2031,7 +2031,7 @@
     "filename": "idhdbih",
     "speabi1": 34,
     "speabi2": 102,
-    "speabi3": 34,
+    "speabi3": 151,
     "special_moves": [139, 114, 425],
     "level": 18,
     "gender_ratio": [0, 1]
@@ -2042,7 +2042,7 @@
     "filename": "idahgfb",
     "speabi1": 34,
     "speabi2": 102,
-    "speabi3": 34,
+    "speabi3": 151,
     "level": 27,
     "gender_ratio": [0, 1]
   },
@@ -2063,7 +2063,7 @@
     "filename": "ibhgfhj",
     "speabi1": 34,
     "speabi2": 94,
-    "speabi3": 34,
+    "speabi3": 48,
     "special_moves": [72, 230, 414],
     "level": 10,
     "gender_ratio": [0, 1]
@@ -2074,7 +2074,7 @@
     "filename": "ceghcd",
     "speabi1": 34,
     "speabi2": 94,
-    "speabi3": 34,
+    "speabi3": 48,
     "special_moves": [95, 50, 482],
     "level": 10,
     "gender_ratio": [0, 1]
@@ -2140,7 +2140,7 @@
     "filename": "dhhhjf",
     "speabi1": 15,
     "speabi2": 105,
-    "speabi3": 15,
+    "speabi3": 158,
     "special_moves": [64, 109, 355],
     "level": 10,
     "gender_ratio": [0, 1]
@@ -2595,7 +2595,7 @@
     "filename": "bbgecch",
     "speabi1": 22,
     "speabi2": 95,
-    "speabi3": 22,
+    "speabi3": 155,
     "special_moves": [64, 185, 211],
     "level": 23,
     "gender_ratio": [0, 1, 1, 1]
@@ -2617,7 +2617,7 @@
     "filename": "bffheed",
     "speabi1": 68,
     "speabi2": 101,
-    "speabi3": 68,
+    "speabi3": 135,
     "special_moves": [64, 185, 211],
     "level": 10,
     "gender_ratio": [0, 1]
@@ -2628,7 +2628,7 @@
     "filename": "bejbjah",
     "speabi1": 5,
     "speabi2": 82,
-    "speabi3": 5,
+    "speabi3": 126,
     "special_moves": [227, 270, 504],
     "level": 10,
     "gender_ratio": [0, 1]
@@ -2661,7 +2661,7 @@
     "filename": "bibjfih",
     "speabi1": 53,
     "speabi2": 95,
-    "speabi3": 53,
+    "speabi3": 118,
     "special_moves": [313, 242, 264],
     "level": 10,
     "gender_ratio": [0, 1]
@@ -2672,7 +2672,7 @@
     "filename": "bhfeafb",
     "speabi1": 62,
     "speabi2": 95,
-    "speabi3": 62,
+    "speabi3": 127,
     "special_moves": [64, 185, 211],
     "level": 30,
     "gender_ratio": [0, 1]
@@ -2705,7 +2705,7 @@
     "filename": "caibhdb",
     "speabi1": 12,
     "speabi2": 81,
-    "speabi3": 12,
+    "speabi3": 47,
     "special_moves": [316, 246, 333],
     "level": 10,
     "gender_ratio": [0, 1]
@@ -2716,7 +2716,7 @@
     "filename": "cabgbjf",
     "speabi1": 12,
     "speabi2": 81,
-    "speabi3": 12,
+    "speabi3": 47,
     "special_moves": [64, 185, 211],
     "level": 33,
     "gender_ratio": [0, 1]
@@ -2738,7 +2738,7 @@
     "filename": "biifbcd",
     "speabi1": 55,
     "speabi2": 97,
-    "speabi3": 55,
+    "speabi3": 141,
     "special_moves": [199, 350, 362],
     "level": 10,
     "gender_ratio": [0, 1]
@@ -2749,7 +2749,7 @@
     "filename": "cdedihf",
     "speabi1": 21,
     "speabi2": 97,
-    "speabi3": 21,
+    "speabi3": 141,
     "level": 25,
     "gender_ratio": [0, 1]
   },
@@ -2814,7 +2814,7 @@
     "filename": "cehejeh",
     "speabi1": 33,
     "speabi2": 97,
-    "speabi3": 33,
+    "speabi3": 6,
     "special_moves": [40, 251, 399],
     "level": 32,
     "gender_ratio": [0, 1]
@@ -2847,7 +2847,7 @@
     "filename": "ciacgch",
     "speabi1": 36,
     "speabi2": 88,
-    "speabi3": 36,
+    "speabi3": 148,
     "special_moves": [40, 251, 399],
     "level": 10,
     "gender_ratio": [2]
@@ -2858,7 +2858,7 @@
     "filename": "chdhajb",
     "speabi1": 22,
     "speabi2": 119,
-    "speabi3": 22,
+    "speabi3": 157,
     "special_moves": [33, 50, 285],
     "level": 10,
     "gender_ratio": [0, 1]
@@ -2869,7 +2869,7 @@
     "filename": "cghbfff",
     "speabi1": 20,
     "speabi2": 101,
-    "speabi3": 20,
+    "speabi3": 141,
     "special_moves": [166, 445, 214],
     "level": 10,
     "gender_ratio": [0, 1]
@@ -2880,7 +2880,7 @@
     "filename": "dbdadah",
     "speabi1": 62,
     "speabi2": 80,
-    "speabi3": 62,
+    "speabi3": 72,
     "special_moves": [252, 364, 183],
     "level": 10,
     "gender_ratio": [0]
@@ -2891,7 +2891,7 @@
     "filename": "dagehhb",
     "speabi1": 22,
     "speabi2": 101,
-    "speabi3": 22,
+    "speabi3": 80,
     "special_moves": [46, 257, 399],
     "level": 20,
     "gender_ratio": [0]
@@ -2902,7 +2902,7 @@
     "filename": "cjjjcdf",
     "speabi1": 12,
     "speabi2": 108,
-    "speabi3": 12,
+    "speabi3": 93,
     "special_moves": [186, 445, 285],
     "level": 10,
     "gender_ratio": [1]
@@ -2945,7 +2945,7 @@
     "filename": "ddcgjbf",
     "speabi1": 47,
     "speabi2": 113,
-    "speabi3": 47,
+    "speabi3": 157,
     "special_moves": [111, 174, 231],
     "level": 10,
     "gender_ratio": [1]
@@ -3155,7 +3155,7 @@
     "filename": "cjiadefj",
     "speabi1": 50,
     "speabi2": 95,
-    "speabi3": 50,
+    "speabi3": 155,
     "special_moves": [336, 305, 399],
     "level": 10,
     "gender_ratio": [0, 1]
@@ -3166,7 +3166,7 @@
     "filename": "cjhdhjcd",
     "speabi1": 22,
     "speabi2": 95,
-    "speabi3": 22,
+    "speabi3": 153,
     "level": 18,
     "gender_ratio": [0, 1]
   },
@@ -3176,7 +3176,7 @@
     "filename": "cjghcdih",
     "speabi1": 53,
     "speabi2": 82,
-    "speabi3": 53,
+    "speabi3": 95,
     "special_moves": [33, 271, 387],
     "level": 10,
     "gender_ratio": [0, 1]
@@ -3187,7 +3187,7 @@
     "filename": "dabdbbdj",
     "speabi1": 53,
     "speabi2": 82,
-    "speabi3": 53,
+    "speabi3": 95,
     "level": 20,
     "gender_ratio": [0, 1]
   },
@@ -3305,7 +3305,7 @@
     "filename": "daefiibj",
     "speabi1": 34,
     "speabi2": 48,
-    "speabi3": 34,
+    "speabi3": 124,
     "special_moves": [28, 68, 162],
     "level": 14,
     "gender_ratio": [0, 1]
@@ -3338,7 +3338,7 @@
     "filename": "dahigejj",
     "speabi1": 51,
     "speabi2": null,
-    "speabi3": 51,
+    "speabi3": 44,
     "special_moves": [55, 239, 351],
     "level": 10,
     "gender_ratio": [0, 1]
@@ -3349,7 +3349,7 @@
     "filename": "dahcajgd",
     "speabi1": 51,
     "speabi2": null,
-    "speabi3": 51,
+    "speabi3": 44,
     "special_moves": [281, 335, 362],
     "level": 25,
     "gender_ratio": [0, 1]
@@ -3414,7 +3414,7 @@
     "filename": "dbdhgdcd",
     "speabi1": 27,
     "speabi2": 90,
-    "speabi3": 27,
+    "speabi3": 95,
     "special_moves": [78, 331, 264],
     "level": 10,
     "gender_ratio": [0, 1]
@@ -3425,7 +3425,7 @@
     "filename": "dbdbahih",
     "speabi1": 27,
     "speabi2": 90,
-    "speabi3": 27,
+    "speabi3": 101,
     "special_moves": [29, 333, 214],
     "level": 23,
     "gender_ratio": [0, 1]
@@ -3588,7 +3588,7 @@
     "filename": "dcejaedf",
     "speabi1": 56,
     "speabi2": 96,
-    "speabi3": 56,
+    "speabi3": 147,
     "special_moves": [193, 321, 445],
     "level": 10,
     "gender_ratio": [0, 1, 1, 1]
@@ -3599,7 +3599,7 @@
     "filename": "dceceijj",
     "speabi1": 56,
     "speabi2": 96,
-    "speabi3": 56,
+    "speabi3": 147,
     "level": 10,
     "gender_ratio": [0, 1, 1, 1]
   },
@@ -3609,7 +3609,7 @@
     "filename": "dcdfjdgd",
     "speabi1": 51,
     "speabi2": 100,
-    "speabi3": 51,
+    "speabi3": 158,
     "special_moves": [193, 389, 180],
     "level": 10,
     "gender_ratio": [0, 1]
@@ -3737,7 +3737,7 @@
     "filename": "ddbefhjf",
     "speabi1": 12,
     "speabi2": 110,
-    "speabi3": 12,
+    "speabi3": 158,
     "special_moves": [204, 313, 366],
     "level": 10,
     "gender_ratio": [1]
@@ -3824,7 +3824,7 @@
     "filename": "cfcibehf",
     "speabi1": 12,
     "speabi2": 86,
-    "speabi3": 12,
+    "speabi3": 20,
     "special_moves": [52, 34, 257],
     "level": 10,
     "gender_ratio": [0, 1]
@@ -3835,7 +3835,7 @@
     "filename": "cfcbfjdj",
     "speabi1": 40,
     "speabi2": 116,
-    "speabi3": 40,
+    "speabi3": 83,
     "special_moves": [64, 68, 162],
     "level": 33,
     "gender_ratio": [0, 1]
@@ -3846,7 +3846,7 @@
     "filename": "cfghegjb",
     "speabi1": 73,
     "speabi2": null,
-    "speabi3": 73,
+    "speabi3": 75,
     "special_moves": [52, 90, 446],
     "level": 10,
     "gender_ratio": [0, 1]
@@ -3879,7 +3879,7 @@
     "filename": "cfehiaid",
     "speabi1": 20,
     "speabi2": 77,
-    "speabi3": 20,
+    "speabi3": 126,
     "special_moves": [383, 252, 276],
     "level": 10,
     "gender_ratio": [0, 1]
@@ -4009,7 +4009,7 @@
     "filename": "cgcgefbf",
     "speabi1": 12,
     "speabi2": 107,
-    "speabi3": 12,
+    "speabi3": 93,
     "special_moves": [189, 214, 209],
     "level": 10,
     "gender_ratio": [0, 1]
@@ -4020,7 +4020,7 @@
     "filename": "cghcdcgh",
     "speabi1": 12,
     "speabi2": 107,
-    "speabi3": 12,
+    "speabi3": 93,
     "level": 30,
     "gender_ratio": [0, 1]
   },
@@ -4116,7 +4116,7 @@
     "filename": "chbicabj",
     "speabi1": 33,
     "speabi2": null,
-    "speabi3": 33,
+    "speabi3": 91,
     "special_moves": [150, 445, 243],
     "level": 10,
     "gender_ratio": [0, 1]
@@ -4127,7 +4127,7 @@
     "filename": "chbbgeid",
     "speabi1": 63,
     "speabi2": null,
-    "speabi3": 63,
+    "speabi3": 56,
     "special_moves": [28, 251, 446],
     "level": 10,
     "gender_ratio": [0, 1]
@@ -4201,7 +4201,7 @@
     "filename": "cheeebgd",
     "speabi1": 15,
     "speabi2": 119,
-    "speabi3": 15,
+    "speabi3": 130,
     "special_moves": [101, 194, 220],
     "level": 10,
     "gender_ratio": [0, 1]
@@ -4212,7 +4212,7 @@
     "filename": "chdhigch",
     "speabi1": 15,
     "speabi2": 119,
-    "speabi3": 15,
+    "speabi3": 130,
     "special_moves": [346, 227, 362],
     "level": 37,
     "gender_ratio": [0, 1]
@@ -4245,7 +4245,7 @@
     "filename": "chhagdah",
     "speabi1": 34,
     "speabi2": 94,
-    "speabi3": 34,
+    "speabi3": 139,
     "special_moves": [16, 73, 318],
     "level": 10,
     "gender_ratio": [0, 1]
@@ -4267,7 +4267,7 @@
     "filename": "chfhfcdf",
     "speabi1": 46,
     "speabi2": 105,
-    "speabi3": 46,
+    "speabi3": 154,
     "special_moves": [364, 224, 276],
     "level": 10,
     "gender_ratio": [0, 1]
@@ -4289,7 +4289,7 @@
     "filename": "chjgiefb",
     "speabi1": 39,
     "speabi2": 115,
-    "speabi3": 39,
+    "speabi3": 141,
     "special_moves": [181, 311, 352],
     "level": 10,
     "gender_ratio": [0, 1]
@@ -4300,7 +4300,7 @@
     "filename": "chjacjbf",
     "speabi1": 39,
     "speabi2": 115,
-    "speabi3": 39,
+    "speabi3": 141,
     "level": 42,
     "gender_ratio": [0, 1]
   },
@@ -4310,7 +4310,7 @@
     "filename": "chidhdhj",
     "speabi1": 47,
     "speabi2": 115,
-    "speabi3": 47,
+    "speabi3": 12,
     "special_moves": [181, 90, 401],
     "level": 10,
     "gender_ratio": [0, 1]
@@ -4321,7 +4321,7 @@
     "filename": "cicjgbdb",
     "speabi1": 47,
     "speabi2": 115,
-    "speabi3": 47,
+    "speabi3": 12,
     "level": 32,
     "gender_ratio": [0, 1]
   },
@@ -4331,7 +4331,7 @@
     "filename": "cicdafjf",
     "speabi1": 47,
     "speabi2": 115,
-    "speabi3": 47,
+    "speabi3": 12,
     "level": 44,
     "gender_ratio": [0, 1]
   },
@@ -5665,7 +5665,7 @@
     "filename": "bieaabjf",
     "speabi1": 80,
     "speabi2": null,
-    "speabi3": 80,
+    "speabi3": 154,
     "level": 20,
     "gender_ratio": [0]
   },
@@ -6479,7 +6479,7 @@
     "filename": "ehbhaejj",
     "speabi1": 5,
     "speabi2": null,
-    "speabi3": 5,
+    "speabi3": 159,
     "special_moves": [10, 95, 290],
     "level": 10,
     "gender_ratio": [0, 1]
@@ -6490,7 +6490,7 @@
     "filename": "ehbaejgd",
     "speabi1": 5,
     "speabi2": null,
-    "speabi3": 5,
+    "speabi3": 159,
     "special_moves": [479, 174, 484],
     "level": 25,
     "gender_ratio": [0, 1]
@@ -6501,7 +6501,7 @@
     "filename": "ehadjech",
     "speabi1": 5,
     "speabi2": null,
-    "speabi3": 5,
+    "speabi3": 159,
     "special_moves": [10, 95, 290],
     "level": 25,
     "gender_ratio": [0, 1]
@@ -7064,7 +7064,7 @@
     "filename": "fabifbff",
     "speabi1": 119,
     "speabi2": null,
-    "speabi3": 119,
+    "speabi3": 23,
     "special_moves": [111, 446, 431],
     "level": 10,
     "gender_ratio": [0, 1, 1, 1]
@@ -7075,7 +7075,7 @@
     "filename": "fabbjgbj",
     "speabi1": 119,
     "speabi2": null,
-    "speabi3": 119,
+    "speabi3": 23,
     "level": 32,
     "gender_ratio": [0, 1, 1, 1]
   },
@@ -7085,7 +7085,7 @@
     "filename": "ecbijhgd",
     "speabi1": 119,
     "speabi2": null,
-    "speabi3": 119,
+    "speabi3": 23,
     "level": 41,
     "gender_ratio": [0, 1, 1, 1]
   },
@@ -7150,7 +7150,7 @@
     "filename": "ecdcaidf",
     "speabi1": 115,
     "speabi2": null,
-    "speabi3": 115,
+    "speabi3": 133,
     "special_moves": [44, 34, 203],
     "level": 10,
     "gender_ratio": [0, 1]
@@ -7161,7 +7161,7 @@
     "filename": "eccffcjj",
     "speabi1": 115,
     "speabi2": null,
-    "speabi3": 115,
+    "speabi3": 133,
     "special_moves": [429, 420, 286],
     "level": 35,
     "gender_ratio": [0, 1]
@@ -7172,7 +7172,7 @@
     "filename": "echbeafb",
     "speabi1": 115,
     "speabi2": null,
-    "speabi3": 115,
+    "speabi3": 133,
     "special_moves": [45, 175, 355],
     "level": 47,
     "gender_ratio": [0, 1]
@@ -7569,7 +7569,7 @@
     "filename": "eeeidfcd",
     "speabi1": 81,
     "speabi2": null,
-    "speabi3": 81,
+    "speabi3": 155,
     "special_moves": [240, 114, 352],
     "level": 10,
     "gender_ratio": [0, 1]
@@ -7580,7 +7580,7 @@
     "filename": "eeebhjih",
     "speabi1": 81,
     "speabi2": null,
-    "speabi3": 81,
+    "speabi3": 33,
     "special_moves": [240, 114, 352],
     "level": 37,
     "gender_ratio": [0, 1]

@@ -1008,6 +1008,20 @@ def _pokemon_renderer_patches(package: str) -> tuple[Insertion, ...]:
     )
 
 
+def _cjk_text(field: str, value: str) -> str:
+    """The text fields of the Promotions page hold Latin letters only, so Japanese and Korean go through FontManager."""
+    return dedent(f"""\
+        if(PokemonBridge.lang == "ja" || PokemonBridge.lang == "ko")
+        {{
+            FontManager.setText({field},{value});
+        }}
+        else
+        {{
+            {field}.text = {value};
+        }}
+    """)
+
+
 INSERTIONS: dict[str, tuple[Insertion, ...]] = {
     "main.swf": (
         Insertion("bfp.common.PokemonBridge",
@@ -1084,6 +1098,11 @@ INSERTIONS: dict[str, tuple[Insertion, ...]] = {
     "campaign.swf": (
         # "Sign Up" went to pokemon.com, which knows nothing of our accounts. The front page has the login and the sign-up.
         Insertion("bfp.pgl.campaign.CampaignDetail", 'PokemonBridge.href(_loc5_,"_brank");', 'PokemonBridge.href("/","_self");'),
+        *(Insertion(f"bfp.pgl.campaign.{name}", f"{field}.text = {value};", _cjk_text(field, value))
+          for name, field, value in (("CampaignDigestItem", "this._titleTf", "this._json.campaign_name"),
+                                     ("CampaignDetail", "this._titleTf", "this._json.campaign.campaign_name"),
+                                     ("CampaignDetail", "this._dateTf", "_loc2_"),
+                                     ("CampaignDetail", "this._summaryTf", "_loc3_"))),
     ),
     "game11.swf": (
         Insertion("Main", "this._wait();", _Bistro_start_patch),

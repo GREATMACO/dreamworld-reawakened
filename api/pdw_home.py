@@ -19,6 +19,8 @@ from utils.models import Member, SleepingPokemon
 from utils.special_home import CAFE_ID, MOVIE_ID, cafe_name, movie_name
 
 DAILY_BONUS_POINTS = 50
+PAL_BONUS_POINTS = 30  # for each of the two, when they become Dream Pals
+MAX_DREAM_PALS = 50  # Dream Pals and unanswered requests of one's own together
 _MOVIE_GAME_WON = {hashlib.md5(text_.encode()).hexdigest() for text_ in ("1", "1null", "1undefined")}
 _SENT_STATUS = 2  # status_type of the Friend Board's "already sent" tab (1: not sent yet)
 _KEEP_SESSION = "dsd_keep"  # session key: befriend.dream_id() of the session our own reload must not reset
@@ -234,24 +236,57 @@ def campaign_island_game_clear(query: Query) -> dict:
     return {"is_game": int(promotions.add_movie_win(pokemon.get_sleeper()["pokemon_no"])) if won else 0}
 
 
-def _send_request(other_id: str) -> bool:
-    """Send a Dream Pal request and return whether the two players are now Dream Pals."""
+def _send_request(other_id: str) -> bool | None:
+    """Send a Dream Pal request and return whether the two players are now Dream Pals.
+
+    None, changing nothing, if it would be one more than the player may have.
+    """
     me = save_data.require_gscd()
     other = visits.find_player(int(other_id))
-    return db.request_dream_pal(me, other, save_data.now_jst_str())
+    status = db.dream_pal_status(me, other)
+    if status in (DreamPalStatus.NONE, DreamPalStatus.REQUESTED) and sum(
+            len(db.dream_pals(me, kind)) for kind in (DreamPalStatus.PALS, DreamPalStatus.REQUESTING)) >= MAX_DREAM_PALS:
+        return None
+    joined = db.request_dream_pal(me, other, save_data.now_jst_str())
+    if joined and status == DreamPalStatus.REQUESTED:
+        _award_pal_bonus(me, other)
+        _award_pal_bonus(other, me)
+    return joined
+
+
+def _award_pal_bonus(gscd: str, pal: str) -> None:
+    """Give the bonus for a new Dream Pal, once: ending the friendship and starting it again gives nothing."""
+    pal_id = save_data.read_member(pal).get("member_savedata_id")
+    first = False
+
+    def mark(player_data: dict) -> None:
+        nonlocal first
+        known = player_data.setdefault("pal_bonus", [])
+        first = pal_id not in known
+        if first:
+            known.append(pal_id)
+
+    db.update(gscd, "player_data", mark)
+    if first:
+        save_data.award_points(PAL_BONUS_POINTS, gscd)
+
+
+def _too_many_pals(call: str) -> dict:
+    return {"error": {"code": 400, "details": {call: message("too_many_pals", count=MAX_DREAM_PALS)}}}
 
 
 @endpoint("pdw.home.friend_request", methods=("POST",))
 def friend_request(query: Query) -> dict:
     """Send a Dream Pal request to another player."""
-    return {"joined": int(_send_request(query["friend_member_savedata_id"]))}
+    joined = _send_request(query["friend_member_savedata_id"])
+    return _too_many_pals("friend_request") if joined is None else {"joined": int(joined)}
 
 
 @endpoint("pdw.home.friend_accept", methods=("POST",))
 def friend_accept(query: Query) -> dict:
     """Accept a Dream Pal request from another player."""
-    _send_request(query["visitor_member_savedata_id"])
-    return {}
+    joined = _send_request(query["visitor_member_savedata_id"])
+    return _too_many_pals("friend_accept") if joined is None else {}
 
 
 @endpoint("pdw.home.pdw_end")

@@ -6,6 +6,7 @@ import pytest
 from flask.testing import FlaskClient
 from werkzeug.security import generate_password_hash
 
+from api import pdw_home
 from api.pdw_dreamland import _CONTENTS
 from api.server import create_app
 from game_sync_server.entralinked.model.player.player import new_player_data
@@ -13,6 +14,7 @@ from game_sync_server.entralinked.utility.db_manager import db
 from utils import managers, save_data
 from utils.account_manager import accounts
 from utils.berries import to_item_id
+from utils.constants import DreamPalStatus
 from utils.decor import CATALOG, MASTER_IDS
 
 app = create_app()
@@ -234,6 +236,53 @@ def test_dream_pal_request_accept_and_delete(players) -> None:
     for me, other in ((ash, gary), (gary, ash)):
         assert [f["pgl_name"] for f in me.get("pdw.home.friend_list")["list"]] == [other.name]
         assert me.get("pdw.home.friend_island", friend_member_savedata_id=other.id)["friend_status"]
+
+
+# 30 points for each new Dream Pal and at most 50, as in the original
+
+def _points(gscd: str) -> int:
+    return save_data.read_member(gscd).get("experiment_point") or 0
+
+
+def test_both_get_30_points_once(players) -> None:
+    ash, gary = players
+    for player in players:  # an earlier test may have made them pals before
+        db.update(player.gscd, "player_data", lambda data: data.pop("pal_bonus", None))
+    before = (_points(ash.gscd), _points(gary.gscd))
+    ash.post("pdw.home.friend_request", friend_member_savedata_id=gary.id)
+    assert (_points(ash.gscd), _points(gary.gscd)) == before
+    gary.post("pdw.home.friend_accept", visitor_member_savedata_id=ash.id)
+    assert (_points(ash.gscd), _points(gary.gscd)) == (before[0] + 30, before[1] + 30)
+    gary.post("pdw.home.friend_request", friend_member_savedata_id=ash.id)  # already pals
+    db.remove_dream_pal(ash.gscd, gary.gscd)
+    ash.post("pdw.home.friend_request", friend_member_savedata_id=gary.id)
+    gary.post("pdw.home.friend_accept", visitor_member_savedata_id=ash.id)
+    assert (_points(ash.gscd), _points(gary.gscd)) == (before[0] + 30, before[1] + 30)
+
+
+def test_a_full_pal_list_takes_no_more_and_loses_none(players, monkeypatch) -> None:
+    ash, gary = players
+    monkeypatch.setattr(pdw_home, "MAX_DREAM_PALS", 1)
+    db.write_gscd("PALFULL001")
+    db.request_dream_pal(ash.gscd, "PALFULL001", save_data.now_jst_str())  # one open request of Ash's own
+    refused = ash.post("pdw.home.friend_request", friend_member_savedata_id=gary.id)
+    assert "1" in refused["error"]["details"]["friend_request"]
+    assert db.dream_pal_status(ash.gscd, gary.gscd) == DreamPalStatus.NONE
+    # Gary may still ask Ash, but Ash can't accept
+    assert gary.post("pdw.home.friend_request", friend_member_savedata_id=ash.id) == {"joined": 0}
+    assert "error" in ash.post("pdw.home.friend_accept", visitor_member_savedata_id=gary.id)
+    assert db.dream_pal_status(ash.gscd, gary.gscd) == DreamPalStatus.REQUESTED
+    assert db.dream_pals(ash.gscd, DreamPalStatus.REQUESTING) == ["PALFULL001"]
+    db.remove_dream_pal(ash.gscd, gary.gscd)  # the other tests start without a request between them
+    db.remove_dream_pal(ash.gscd, "PALFULL001")
+
+
+def test_an_awake_pal_gets_no_level_for_the_next_dream(players) -> None:
+    gscd = players[1].gscd
+    save_data.update_member({"play_status": 0, "point": 495}, gscd)
+    db.update(gscd, "game_sync", lambda data: data.update(levels_gained=0))
+    save_data.award_points(30, gscd)
+    assert db.read(gscd, "game_sync")["levels_gained"] == 0
 
 
 def test_a_player_without_a_username_goes_by_their_trainer_name(players) -> None:

@@ -13,6 +13,8 @@ from utils.models import ChestItem, EntralinkItem, ShareSlot
 
 logger = logging.getLogger(__name__)
 
+SWAP_POINTS = 1  # for a swap on another player's Share Shelf
+
 
 class ItemKind(IntEnum):
     """item_kind_id: which items item_list shows."""
@@ -167,4 +169,5 @@ def item_trade_update(query: Query) -> list[ShareSlot]:
     chest.add_item(slot["old_item_id"], 1)
     if owner != me:
         db.mark_footprint(owner, me, "swapped", save_data.now_jst_str())
+        save_data.award_points(SWAP_POINTS)
     return [slot]

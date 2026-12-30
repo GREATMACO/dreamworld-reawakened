@@ -139,13 +139,19 @@ def update_member(changes: Member, gscd: str | None = None) -> Member:
     return change_member(lambda member: member.update(changes), gscd)
 
 
+LEVEL_UP_POINTS = 500  # in one dream: the tucked-in Pokémon gains a level when it wakes up
+
+
 def award_points(amount: int, gscd: str | None = None) -> None:
     """Add Dream Points."""
     def add(member: Member) -> None:
         member["point"] = (member.get("point") or 0) + amount
         member["experiment_point"] = (member.get("experiment_point") or 0) + amount
 
-    change_member(add, gscd)
+    gscd = resolve_gscd(gscd)
+    member = change_member(add, gscd)
+    if (member.get("point") or 0) >= LEVEL_UP_POINTS and member.get("play_status"):
+        db.update(gscd, "game_sync", lambda game_sync: game_sync.update(levels_gained=1))
 
 
 def change_player_data(change: Callable[[PlayerData], None]) -> None:
@@ -223,7 +229,13 @@ def set_play_status(status: PlayerStatus) -> None:
     gscd = get_current_gscd()
     if not gscd or not db.read(gscd, "game_sync"):
         raise ValueError("A sleeping Pokémon must be tucked to bed first.")
-    update_member({"play_status": status.value, "sleeping_flag": sleeping_flag(status)})
+
+    def change(member: Member) -> None:
+        # A tab left open over the wake-up: the status would stick to the awake game and spoil the next tuck-in.
+        if member.get("play_status") != PlayerStatus.AWAKE:
+            member.update(play_status=status.value, sleeping_flag=sleeping_flag(status))
+
+    change_member(change)
 
 
 # ---------------
