@@ -425,11 +425,37 @@ _PHONE_LAYOUT_CSS = b"""\
 """
 
 
+# German visitors get the English Wi-Fi script (utils/assets.py, the German copy is Korean). No competition can exist, so its
+# three "none" lines are all they meet: those are put into German here.
+_GERMAN_WIFI = (
+    Substitution(b"There are no competitions currently available for sign-up.", "Zurzeit kannst du dich f\u00fcr kein Turnier anmelden.".encode()),
+    Substitution(b"There are no competitions underway at this time.", "Zurzeit l\u00e4uft kein Turnier.".encode()),
+    Substitution(b"There are no recently ended competitions.", "Zuletzt ist kein Turnier zu Ende gegangen.".encode()),
+)
+
+# The OK and Back buttons of the dialogs are pictures without a name, out of reach of the keyboard and of screen readers.
+_DIALOG_BACK = {"ja": "\u3082\u3069\u308b", "en": "Back", "fr": "Retour", "it": "Indietro", "de": "Zur\u00fcck", "es": "Atr\u00e1s", "ko": "\ub4a4\ub85c"}
+_DIALOG_OK_HANDLER = b"$('.dialog-buttons-ok', dialog).unbind().click(function () {"
+
+
+def _named_dialog_buttons(lang: str) -> Substitution:
+    named = (
+        "$('.dialog-buttons-ok, .dialog-buttons-back', dialog).attr({ tabindex: 0, role: 'button' }).each(function () {\n"
+        "      $(this).attr('aria-label', $(this).hasClass('dialog-buttons-ok') ? 'OK' : '" + _DIALOG_BACK[lang] + "');\n"
+        "    }).unbind('keydown').keydown(function (e) {\n"
+        "      if (e.which === 13 || e.which === 32) { e.preventDefault(); $(this).click(); }\n"
+        "    });\n    "
+    )
+    return Substitution(_DIALOG_OK_HANDLER, named.encode() + _DIALOG_OK_HANDLER)
+
+
 @cache
 def _file_subs(lang: str) -> dict[str, tuple[Substitution, ...]]:
     """File name -> substitutions for that file, for a site language."""
     return {
+        "worldbattle.js": _GERMAN_WIFI if lang == "de" else (),
         "pgl.js": (
+            _named_dialog_buttons(lang),
             # Ruffle only starts a SWF once the browser allows sound, and otherwise shows a play
             # button, which is invisible on the 1x1 music player and covers the volume slider.
             # Mini games crawl on high-DPI screens (M1 Mac); 'low' drops anti-aliasing there only.

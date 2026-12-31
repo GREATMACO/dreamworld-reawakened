@@ -23,6 +23,7 @@ _LANG_SEGMENT = re.compile(rf"/({'|'.join(SUPPORTED_LANGUAGES)})/")
 # are served as-is.
 PATCHABLE_EXTENSIONS = {".js", ".html", ".css", ".php"}  # error.php is a plain page
 
+FALLBACK_AVATAR = 2  # the first one the picker offers
 MINI_GAMES_DIR = "/src/swf/pdw/assets/game/"
 GEM_GAME = "game8.swf"
 
@@ -155,6 +156,10 @@ def find_page(path: str) -> Path | None:
     return None
 
 
+# Files the archive holds in the wrong language: the German Wi-Fi script is a copy of the Korean one.
+_WRONG_LANGUAGE = {"wifi/assets/de/js/worldbattle.js": "wifi/assets/en/js/worldbattle.js"}
+
+
 def resolve_static(path: str) -> tuple[Path, bool] | None:
     """Return the file for a static asset URL, and whether it depends on the visitor's language.
 
@@ -162,6 +167,13 @@ def resolve_static(path: str) -> tuple[Path, bool] | None:
     if there's no such file.
     """
     relative = path.lstrip("/")
+    if relative in _WRONG_LANGUAGE:
+        relative = _WRONG_LANGUAGE[relative]
+        path = f"/{relative}"
+    # an account can carry an avatar whose picture was never archived (1 is the usual one): show one that was
+    if re.fullmatch(r"profile/assets/images/avatar/\d+\.png", relative) and not (SHARED_DIR / relative).is_file():
+        relative = f"profile/assets/images/avatar/{FALLBACK_AVATAR}.png"
+        path = f"/{relative}"
 
     if relative.startswith(tuple(f"{host}/" for host in HOST_MIRRORS)):
         host_path = path_inside(ASSETS_DIR, relative)
